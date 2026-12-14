@@ -1,10 +1,11 @@
 import sys
 from pathlib import Path
 
-import h5py
 import numpy as np
 import pandas as pd
 import pytest
+
+h5py = pytest.importorskip("h5py")
 
 MODULES = Path(__file__).resolve().parents[1] / "benchmarks" / "validation"
 sys.path.insert(0, str(MODULES))
