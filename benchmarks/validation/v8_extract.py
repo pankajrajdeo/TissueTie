@@ -114,7 +114,7 @@ def controls_of(section, M_A, window_map):
 def tool_cells(section, work=F.WORK):
     for res in sorted(glob.glob(f"{work}/runs/v6x/*/*/*/none/{section}/result.json")):
         rdir = os.path.dirname(res)
-        parts = rdir.split("/")
+        parts = rdir.replace(os.sep, "/").split("/")
         yield rdir, parts[-5], parts[-4], parts[-3]
 
 
