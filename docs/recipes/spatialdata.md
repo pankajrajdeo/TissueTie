@@ -2,75 +2,62 @@
 
 Convention: the record's matrix maps the layer's micrometres to the H&E image's level 0 micrometres (origin at the top
 left corner, x to the right, y down); pixels are in the pixel-edge convention of `docs/FORMATS.md`. A section without a
-tier is not joined to its image: this recipe stops at it.
+tier is not joined to its image: `tissuetie export` refuses it, and this recipe stops there.
 
 ## You need
 
-- A project folder from `tissuetie align` (here `project/`, section `S1`, layer `layer`) and the layer's positions in
-  the frame you gave to `tissuetie align` (here `spots.csv`, micrometres).
-- `pip install spatialdata tifffile` (tested versions: `docs/INSTALL.md`).
+- A project folder from `tissuetie align` (here `project/`, section `S1`, layer `layer`) and the molecular files it was made
+  from, still where `project.json` says.
+- `pip install 'tissuetie[spatialdata]'` (tested versions: `docs/INSTALL.md`).
 
 ## Code
 
-`tt.read_record` returns the stored record with the tier it earns; the assert stops a section without one.
+One command writes the object for a section:
+
+```bash
+tissuetie export project --kind spatialdata --section S1 --out export
+```
+
+Then read it and move the points into the image's frame:
 
 ```python
-from pathlib import Path
+import spatialdata as sd
+from spatialdata import transform
 
-import dask.array as da
-import numpy as np
+sdata = sd.read_zarr("export/S1_layer.zarr")
+placed = transform(sdata["points"], to_coordinate_system="tissue_um").compute()
+```
+
+To put the same placement on a table of your own in the layer's frame, take the stored transformation from the object:
+
+```python
 import pandas as pd
-import tifffile
-import tissuetie as tt
-import zarr
-from spatialdata import SpatialData, transform
-from spatialdata.models import Image2DModel, PointsModel, ShapesModel
-from spatialdata.transformations import Affine, Identity, Scale, get_transformation
+from spatialdata.models import PointsModel
+from spatialdata.transformations import Identity, get_transformation
 
-PROJECT, SECTION, LAYER = Path("project"), "S1", "layer"
-SPOT_UM = 55.0
-
-record = tt.read_record(PROJECT, SECTION, LAYER)
-assert record["tier"] != "pending" and not record.get("warp"), "a pending section or a warp has no matrix to attach"
-pair = next(p for p in tt.read_project(PROJECT)["pairs"] if (p["section"], p["layer"]) == (SECTION, LAYER))
-um = pair["he_um_per_px"]
-to_tissue = Affine(np.vstack([record["matrix"], [0, 0, 1]]), input_axes=("x", "y"), output_axes=("x", "y"))
-```
-
-The image keeps its own pixels; only a scale to micrometres is attached.
-
-```python
-tif = tifffile.TiffFile(pair["tissue_image"])
-level0 = da.from_zarr(zarr.open(tif.series[0].aszarr(level=0), mode="r"))
-image = Image2DModel.parse(level0, dims=("y", "x", "c"), scale_factors=[2, 2, 2],
-                           transformations={"tissue_um": Scale([um, um], axes=("x", "y"))})
-```
-
-The points stay in the layer's own micrometres; the record's matrix is the transformation to the shared system.
-
-```python
-xy = pd.read_csv("spots.csv")[["x", "y"]]
-both = {"layer_um": Identity(), "tissue_um": to_tissue}
-points = PointsModel.parse(xy, transformations=both)
-discs = ShapesModel.parse(xy.to_numpy(), geometry=0, radius=SPOT_UM / 2, transformations=both)
-sdata = SpatialData(images={"he": image}, points={"spots": points}, shapes={"spot_discs": discs})
-sdata.write("section.zarr", overwrite=True)
-placed = transform(sdata["spots"], to_coordinate_system="tissue_um").compute()
+to_tissue = get_transformation(sdata["points"], to_coordinate_system="tissue_um")
+mine = PointsModel.parse(pd.read_csv("spots.csv")[["x", "y"]], transformations={"layer_um": Identity(), "tissue_um": to_tissue})
+sdata["mine"] = mine
+mine_placed = transform(sdata["mine"], to_coordinate_system="tissue_um").compute()
 ```
 
 ## You get
 
-- `section.zarr` with the H&E (level 0 plus three downsampled levels computed by SpatialData, not resampled from the
-  record), spots as points and as discs, and two coordinate systems: `layer_um` (the molecular layer as given) and
-  `tissue_um` (the H&E in micrometres). `placed` holds the spots in `tissue_um`.
-- Level 0 stays at its own pixel size; the image is not warped or resampled to the layer.
+- `export/S1_layer.zarr` with the H&E as `he` (level 0 plus three downsampled levels computed by SpatialData, not resampled
+  from the record), the layer's positions as `points` (columns `x`, `y`, `id` and `window_state`) and, for spots and bins,
+  as discs in `discs`; and two coordinate systems: `layer_um` (the molecular layer as given) and `tissue_um` (the H&E in
+  micrometres). `placed` holds the positions in `tissue_um`.
+- The record's stored affine as the transformation of `points` and `discs` to `tissue_um`, and a scale of the H&E's pixel
+  size as the transformation of `he` to `tissue_um`. Level 0 stays at its own pixel size; the image is not warped or
+  resampled to the layer.
+- The tier, error, version and pixel convention in `sdata.attrs["tissuetie"]`.
 
 ## What it does not do
 
-- The record's tier, error and version are in `record`, not in the SpatialData object. Put them in
-  `sdata.attrs` yourself if the file is shared.
-- A section whose transform is a warp has no matrix (the assert stops it). Run `tissuetie apply` on the table and store
-  the result with an identity transformation instead.
+- A section whose transform is a warp has no matrix. The object then holds the positions already moved by the warp, with
+  an identity transformation to `tissue_um` and no `layer_um` system, and says so in `sdata.attrs["tissuetie"]`.
+- A project whose data-use terms forbid showing the image gets the object without `he`, and says so in the same place.
 - SpatialData's rasterising code treats an integer coordinate as a pixel edge, the same convention as the record. That
   was read in its source, not tested against an image.
-- A section with the tier `region_level` is right to the piece of tissue only; its `record["tier"]` says so.
+- A section with the tier `region_level` is written with `__region_only` in the file name, and its tier is in the attributes.
+- The recipe does not write a count matrix: add your table with `sdata.tables`, keyed to the point `id`.

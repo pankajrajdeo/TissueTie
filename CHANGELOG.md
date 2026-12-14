@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.2.0
+
+Measurements, tiers, reasons and the contents of `transform.json`, `measurement.json` and the summary table are unchanged from 0.1.1; the
+three features only add options and outputs, and the existing printed lines of `demo`, `align` and `check` are as they were.
+
+- `tissuetie check` can be given no transform when `--molecular` is a Xenium output folder: it checks the one
+  `*imagealignment.csv` in that folder, else beside the image, and prints one line saying which file. With none or several it
+  exits with 2 and lists what it found and the explicit command. `--alignment FILE` is an alias for the positional transform, and a
+  transform given first is always the one checked.
+- `tissuetie align --report FILE.html`, `tissuetie check --report FILE.html` and `tissuetie export PROJECT --kind report`
+  write one self-contained HTML quality report: the tier with its shape, the verdict, the reported error, the share measured and
+  the largest unread share each beside its limit, a map of the windows by state and role, the overlay, the reasons and `Next:`
+  lines, and what was checked (the transform's source, the inputs with their SHA-256, the settings that differ from the defaults,
+  the version). No network, light and dark, readable at 390 px and in print. Off unless asked for.
+- `tissuetie export PROJECT --kind spatialdata` writes a SpatialData object (`<section>_<layer>.zarr`) with the H&E, the points
+  and the stored affine as the transformation from the layer's frame to the image's, behind the new optional extra
+  `spatialdata` (also in `all`). The SpatialData recipe is now two short blocks.
+- `docs/TUTORIAL_XENIUM.md`: the same steps on one public 10x Xenium section, with the output of `check`, both `align` commands and
+  the report export from a run on the cluster. The download and SpatialData steps were not run there.
+
 ## 0.1.1
 
 Results are unchanged from 0.1.0 on Linux and macOS; the numbers in the paper were produced with 0.1.0.

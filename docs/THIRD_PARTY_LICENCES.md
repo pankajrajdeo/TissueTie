@@ -25,6 +25,7 @@ the versions shown; a later version can change its licence, so check again befor
 | threadpoolctl | 3.8.0 | BSD-3-Clause | thread limits |
 | h5py (extra `h5ad`) | 3.16.0 | BSD-3-Clause | AnnData `.h5ad` files |
 | anndata (extra `anndata`) | 0.12.19 | BSD-3-Clause | `export --kind anndata` |
+| spatialdata (extra `spatialdata`) | 0.7.3 | BSD-3-Clause | `export --kind spatialdata` |
 | itk-elastix (extra `elastic`) | 0.21.0 | Apache-2.0 | elastic refinement |
 | fastapi (extra `app`) | 0.165.0 | MIT | review app server |
 | uvicorn (extra `app`) | 0.55.0 | BSD-3-Clause | review app server |
@@ -55,14 +56,21 @@ None is imported by `src/tissuetie` directly, none is modified or bundled by Tis
 | itk, itk-core, itk-numerics, itk-filtering, itk-io, itk-registration, itk-segmentation (itk-elastix) | Apache-2.0 |
 | natsort, array-api-compat, scverse-misc (anndata) | MIT, MIT, BSD-3-Clause |
 | **legacy-api-wrap, session-info2 (anndata)** | **MPL-2.0** |
+| dask, ome-zarr, xarray, geopandas, shapely (spatialdata) | BSD-3-Clause, BSD-2-Clause, Apache-2.0, BSD-3-Clause, BSD-3-Clause |
+| **tqdm (spatialdata)** | **MPL-2.0 AND MIT** |
 | **certifi (httpx, extra `test` only)** | **MPL-2.0** |
 | httpcore, pytest, pluggy, iniconfig, Pygments (httpx, extra `test`) | BSD-3-Clause, MIT, MIT, MIT, BSD-2-Clause |
 
-The MPL-2.0 packages (legacy-api-wrap and session-info2 through the `anndata` extra, certifi through the `test` extra) are
+The `spatialdata` extra was added on 14 December 2026: spatialdata 0.7.3 was installed with Python 3.11.13 on macOS and every one of its
+112 installed distributions was scanned for GPL, LGPL and MPL in its licence metadata; the only hits are certifi, legacy-api-wrap,
+session-info2 and tqdm, and the packages named above were read individually.
+
+The MPL-2.0 packages (legacy-api-wrap and session-info2 through the `anndata` and `spatialdata` extras, tqdm through the `spatialdata`
+extra, certifi through the `test` extra) are
 accepted: the licence is file-level, the packages are installed unmodified as separate distributions, used through their
 public interfaces and not bundled in the wheel, and the licence asks that changes to their own files be shared, which does
 not arise. They are the reason the sentence "every dependency is permissive" is not made without the exception: a user who
-cannot accept MPL-2.0 in an environment installs without the `anndata` extra (and without `test`). The `anndata` extra also
+cannot accept MPL-2.0 in an environment installs without the `anndata` and `spatialdata` extras (and without `test`). The `anndata` extra also
 keeps pandas below 3 (documented in the README).
 
 ## JavaScript bundled in the wheel (the review app)

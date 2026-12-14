@@ -44,5 +44,28 @@ operating-system user name.
 | `PROJECT/sections/<section>/<layer>/measurement.json` | the windows the number came from, each `measured`, `inconclusive` or `not_measurable` |
 | `PROJECT/sections/<section>/<layer>/overlay.jpg` | the layer's points over the image (`--no-overlay` skips it) |
 
+## The quality report
+
+`tissuetie align` and `tissuetie check` take `--report FILE.html`, and `tissuetie export PROJECT --kind report` writes
+`PROJECT/exports/report.html` for an existing project (`--section` chooses sections, `--out` the folder). It is one UTF-8 HTML
+file with no network reference and no external asset, which opens from disk, prints, and follows the system's light or dark
+setting. It is not written unless asked for. Each section is one block, and every number in it is read from the record the run
+wrote (`transform.json` and `measurement.json`), never recomputed:
+
+- the section and layer, the tier as a chip with its shape (circle `nucleus_verified`, square `tissue_verified`, triangle `pending`)
+  and the verdict line the command prints;
+- the reported error, the share of the section measured (the covered share) and the largest unread share, each with its limit
+  and a plain pass or not;
+- a map of the windows on their layout: each window coloured by state (measured within the nucleus limit, within the tissue
+  limit, beyond, inconclusive, not measurable), its role (fit, select, report) as its outline, a scale bar, and its offset when
+  hovered or focused;
+- the overlay picture that `align` wrote, embedded, or a line saying there is none (`check` writes none);
+- the reasons for a section that is `pending` and the `Next:` lines;
+- what was checked: the transform's source, the input files with their SHA-256 as stored, the settings that differ from the
+  defaults, the package version, and that a tier covers the tissue that could be read.
+
+The report shows file names, not paths, and not the operating-system user name. A report from `check` has no stored project
+behind it: its numbers are those of that one measurement, and its SHA-256 values are computed when it is written.
+
 Under the verdict `align` prints a `Next:` line for each thing you can do to improve a result that is not verified or could
 reach a higher tier. The tiers and what each permits are in [`TIERS.md`](TIERS.md).

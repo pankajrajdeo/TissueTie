@@ -12,8 +12,8 @@ From a checkout of this repository:
 pip install -e ".[app]"
 ```
 
-The `app` extra is needed only for step 8. The review app it serves is built once, with `python tools/package_web.py --build`
-(Node 18 or newer and pnpm); steps 2 to 7 work without it.
+The `app` extra is needed only for step 9. The review app it serves is built once, with `python tools/package_web.py --build`
+(Node 18 or newer and pnpm); steps 2 to 8 work without it.
 
 ## 2. Write the sample
 
@@ -85,7 +85,7 @@ Under the verdict, `align` and `check` print one `Next:` line for each thing you
 or that could reach a higher tier. Here the cell centres alone can reach `tissue_verified`; the line names the file
 (`nucleus_boundaries.parquet` or `.csv`, beside the cell table) that lets the nucleus-level test run, which is what `cells/`
 holds. When a layer has no image of its own, or too little tissue could be read, the line says so and what to give. The
-same lines go into the `next_steps` column of the summary in step 8.
+same lines go into the `next_steps` column of the summary in step 9.
 
 ## 6. Check a transform
 
@@ -116,6 +116,12 @@ slide/layer: nucleus_verified, ... um on tissue the transform was not fitted to 
 
 Six numbers that are wrong are measured the same way and end `pending`, with a `Next:` line, and the exit code is 1.
 
+For a Xenium output folder the transform can be left out: `tissuetie check --molecular XENIUM_FOLDER --image SLIDE.ome.tif`
+takes the one `*imagealignment.csv` in the Xenium folder, else beside the image, and prints one line saying which file it is
+checking. With none, or with several, it exits with 2 and lists what it looked for and found, followed by the command with the
+file given explicitly. A transform given as the first argument is always the one checked. The sample has no Explorer alignment
+file, so this form is not run here.
+
 ## 7. Move a table of coordinates
 
 ```bash
@@ -130,7 +136,34 @@ cell_id,x_centroid,y_centroid,tissue_x_um,tissue_y_um,tissue_x_px,tissue_y_px,wi
 `apply` adds the position of every cell in the slide's frame, in micrometres and in pixels, and says for each whether its
 window was measured. A section with no tier is refused.
 
-## 8. Export the summary and look at it
+## 8. Write a quality report
+
+```bash
+tissuetie check 1,0,-900,0,1,-600 --molecular MY_DEMO/cells --image MY_DEMO/slide.ome.tiff --report MY_DEMO/check_report.html
+```
+
+```text
+slide/layer: nucleus_verified, ... um on tissue the transform was not fitted to ...
+```
+
+`--report` also writes one HTML file, `MY_DEMO/check_report.html`, that you can open from disk or send as an attachment: it holds
+no network reference. For each section it shows the tier with its shape (a circle for `nucleus_verified`, a square for
+`tissue_verified`, a triangle for `pending`), the verdict line, the reported error, the share of the section that was measured and
+the largest unread share, each beside its limit, a map of the 160 um windows coloured by state with the role of each window
+(fit, select or report) as its outline, the reasons and `Next:` lines, and what was checked: the transform's source, the
+input files with their SHA-256, the settings that differ from the defaults and the package version. Hover over a window, or focus
+it and move with the arrow keys, to read its offset. `check` writes no overlay picture, so the page says so; `align --report`
+embeds the project's `overlay.jpg`. The same page for a whole project, one block for each section:
+
+```bash
+tissuetie export MY_DEMO/project --kind report
+```
+
+```text
+MY_DEMO/project/exports/report.html
+```
+
+## 9. Export the summary and look at it
 
 ```bash
 tissuetie export MY_DEMO/project --kind summary

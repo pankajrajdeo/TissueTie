@@ -7,9 +7,9 @@ from pathlib import Path
 import numpy as np
 
 from . import audit, config, cost as costs, threads
-from .inputs import InputError, check_coordinate_unit, crop_note, read_molecular
+from .inputs import InputError, check_coordinate_unit, crop_note, detect, read_molecular
 from .overlay import FILE_NAME, display_allowed, write_overlay
-from .project import pair_files, record_from_doc, write_pair, write_project
+from .project import measurement_document, pair_files, record_from_doc, transform_document, write_pair, write_project
 from .propose import entry, nucleus_layer, readers
 from .propose.supplied import NOTE_PREFIXES, PIXEL_NOTE, UNIT_NOTE
 from .pyramid import PixelSizeError, missing_pixel_size, pixel_size_disagreements, pixel_sizes
@@ -243,10 +243,50 @@ def _transform_record(source: str, mol, he_um: float, fixed_um: float | None) ->
     return cand.transform, f"Explorer alignment {path.name}", "independent"
 
 
-def check_pair(transform: str, *, molecular, image, settings: Settings | None = None, um_per_px=None, reference=None,
+EXPLORER_PATTERN = "*imagealignment.csv"
+
+
+def _explorer_files(folders, stem_prefix: str = "") -> list[Path]:
+    found = {p.resolve() for f in folders if f.is_dir() for p in f.glob(EXPLORER_PATTERN) if p.is_file() and p.name.startswith(stem_prefix)}
+    return sorted(found)
+
+
+def _is_xenium_folder(molecular) -> bool:
+    path = Path(molecular)
+    if not path.is_dir():
+        return False
+    try:
+        return detect(path) == "xenium" or (path / "experiment.xenium").is_file()
+    except InputError:
+        return False
+
+
+def find_explorer_alignment(molecular, image) -> tuple[Path, str]:
+    """The one Xenium Explorer alignment CSV to check when `check` is given none: in the Xenium folder, else beside the image.
+    Raises InputError, saying what was looked for and found, when there is none or more than one at the first place that has any."""
+    if not _is_xenium_folder(molecular):
+        raise InputError("No transform was given, and it can be left out only when --molecular is a Xenium output folder. "
+                         "Give a transform.json, an Explorer alignment CSV or six numbers a,b,tx,c,d,ty as the first argument.")
+    folder, image = Path(molecular), Path(image)
+    places = [(f"the Xenium folder {folder}", _explorer_files([folder, folder / "outs"]), "found in the Xenium folder")]
+    beside = _explorer_files([image.parent], stem(image)) or _explorer_files([image.parent])
+    places.append((f"the image's folder {image.parent}", beside, "found beside the image"))
+    explicit = f"tissuetie check ALIGNMENT.csv --molecular {molecular} --image {image}"
+    for name, files, where in places:
+        if len(files) == 1:
+            return files[0], where
+        if files:
+            raise InputError(f"No transform was given and {len(files)} Explorer alignment CSVs match {EXPLORER_PATTERN} in {name}: "
+                             f"{', '.join(f.name for f in files)}. Give the one to check as the first argument: {explicit}.")
+    raise InputError(f"No transform was given and no Explorer alignment CSV matching {EXPLORER_PATTERN} was found in "
+                     f"{' or in '.join(name for name, _, _ in places)}. Give the alignment as the first argument, a TissueTie "
+                     f"transform.json or six numbers: {explicit}.")
+
+
+def check_pair(transform: str | None = None, *, molecular, image, settings: Settings | None = None, um_per_px=None, reference=None,
                reference_um_per_px=None, reference_kind=None, platform=None, unit=None, pairing=None, section=None,
                layer=None, seed=0, log=None, table=None, scalefactors=None, coordinate_um_per_px=None,
-               bin_size=None) -> dict:
+               bin_size=None, detail=False) -> dict:
     """Measures a transform that already exists, with the measurement `align` uses and without proposing anything."""
     settings = settings or Settings()
     log = log or (lambda m: print(m, file=sys.stderr))
@@ -256,6 +296,10 @@ def check_pair(transform: str, *, molecular, image, settings: Settings | None = 
     if not image.is_file():
         raise InputError(f"{section}: reading the tissue image: {image} does not exist. Check the path given with --image.")
     try:
+        if transform is None:
+            found, where = find_explorer_alignment(molecular, image)
+            transform = str(found)
+            log(f"{section}: checking the Explorer alignment {found}, {where}")
         mol = read_molecular(molecular, platform=platform, reference_image=reference, reference_um_per_px=reference_um_per_px,
                              reference_kind=reference_kind, unit=unit, pairing=pairing, table_name=table,
                              scalefactors_file=scalefactors, coordinate_um_per_px=coordinate_um_per_px, bin_size_um=bin_size)
@@ -275,8 +319,14 @@ def check_pair(transform: str, *, molecular, image, settings: Settings | None = 
     result = outcome["result"]
     residual = next((result[k] for k in RESIDUAL_KEYS if result.get(k) is not None), None)
     notes = image_notes + [n for n in outcome.get("notes", []) if n.startswith(NOTE_PREFIXES)]
-    return {"section": section, "layer": layer, "tier": result.get("tier") or "pending", "residual_um": residual,
+    out = {"section": section, "layer": layer, "tier": result.get("tier") or "pending", "residual_um": residual,
             "n": result.get("n_landmarks"), "basis": result.get("landmarks"), "transform": label, "limits": {
                 "nucleus_um": settings.nucleus_residual_um, "tissue_um": settings.tissue_residual_um},
             "notes": notes, "unit": mol.unit, "reference_image": outcome.get("reference_image"),
             "independence": independence, "nucleus_positions": nuclei is not None, "wall_s": round(time.perf_counter() - started, 1), "peak_rss_mb": peak_rss_mb()}
+    if detail:
+        out["detail"] = {"record": transform_document(section, layer, mol.unit, outcome, settings),
+                         "measurement": measurement_document(outcome),
+                         "inputs": audit.inputs_of([image, *mol.sources, _resolved(transform) if Path(transform).is_file() else None,
+                                                    mol.files.reference_image, _resolved(reference)])}
+    return out

@@ -12,7 +12,7 @@ from .files import locked, staged
 from .frames import doc_fields, record_from_doc
 from . import audit as audit_module
 from .export import (COORDINATE_CONVENTION, EXPLORER_CONVENTION, ExportError, alignment_payload, explorer_matrix, plain, write_anndata,
-                     write_geojson)
+                     write_geojson, write_spatialdata)
 from .overlay import display_allowed
 from .propose import readers
 from .settings import REGION_LIMIT_UM, Settings
@@ -335,8 +335,12 @@ def export(root: Path, kind: str, out: Path | None = None, *, sections=None, fix
         else:
             table.to_csv(path, sep="\t" if table_format == "tsv" else ",", index=False)
         return [path]
-    if kind not in ("transforms", "explorer_csv", "anndata", "geojson"):
-        raise ProjectError(f"unknown export kind {kind!r}. Choose transforms, explorer_csv, anndata, geojson or summary.")
+    if kind == "report":
+        from .report import write_project_report
+
+        return [write_project_report(root, out / "report.html", [(p["section"], p["layer"]) for p, _ in docs])]
+    if kind not in ("transforms", "explorer_csv", "anndata", "geojson", "spatialdata"):
+        raise ProjectError(f"unknown export kind {kind!r}. Choose transforms, explorer_csv, anndata, geojson, spatialdata, summary or report.")
     limits = config.limits(root)
     named = bool(sections) or wanted is not None
     left_out = []
@@ -359,10 +363,13 @@ def export(root: Path, kind: str, out: Path | None = None, *, sections=None, fix
             path.write_text(json.dumps(doc, indent=1, default=plain))
             written.append(path)
             continue
-        if kind in ("anndata", "geojson"):
+        if kind in ("anndata", "geojson", "spatialdata"):
             try:
                 if kind == "geojson":
                     written.append(write_geojson(root, out / f"{p['section']}_{p['layer']}{suffix}.geojson", p, d, tier))
+                elif kind == "spatialdata":
+                    written.append(write_spatialdata(root, out / f"{p['section']}_{p['layer']}{suffix}.zarr", p, d, tier,
+                                                     display_allowed(root)))
                 else:
                     written.append(write_anndata(root, out / f"{p['section']}_{p['layer']}{suffix}.h5ad", p, d, tier,
                                                  display_allowed(root)))

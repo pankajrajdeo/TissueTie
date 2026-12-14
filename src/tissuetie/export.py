@@ -173,3 +173,69 @@ def write_geojson(root: Path, path: Path, pair: dict, doc: dict, tier: str) -> P
                  "properties": {"id": i, "window_state": st}} for i, (x, y), st in zip(ids, px, states)]
     path.write_text(json.dumps({"type": "FeatureCollection", "tissuetie": _info(pair, doc, tier), "features": features}))
     return path
+
+
+IMAGE_AXES = {"YXS": ("y", "x", "c"), "YXC": ("y", "x", "c"), "CYX": ("c", "y", "x"), "SYX": ("c", "y", "x"), "YX": ("y", "x")}
+LAYER_SYSTEM, TISSUE_SYSTEM = "layer_um", "tissue_um"
+
+
+def _image_levels(path: Path):
+    import dask.array as da
+    import tifffile
+    import zarr
+
+    if path.suffix.lower() in (".tif", ".tiff", ".btf"):
+        tif = tifffile.TiffFile(path)
+        axes = IMAGE_AXES.get(tif.series[0].axes)
+        if axes is None:
+            tif.close()
+            raise ExportError(f"{path.name}: the image's axes {tif.series[0].axes} are not ones the SpatialData export places. Convert the "
+                              "image to an RGB OME-TIFF or a PNG.")
+        return da.from_zarr(zarr.open(tif.series[0].aszarr(level=0), mode="r")), axes, tif
+    from PIL import Image
+
+    with Image.open(path) as img:
+        array = np.asarray(img.convert("RGB"))
+    return da.from_array(array, chunks=(1024, 1024, 3)), ("y", "x", "c"), None
+
+
+def write_spatialdata(root: Path, path: Path, pair: dict, doc: dict, tier: str, image_shown: bool) -> Path:
+    try:
+        from spatialdata import SpatialData
+        from spatialdata.models import Image2DModel, PointsModel, ShapesModel
+        from spatialdata.transformations import Affine, Identity, Scale
+    except ImportError:
+        raise ExportError("spatialdata is not installed, so the SpatialData object cannot be written. Install it with "
+                          f"{install_hint('spatialdata')}.") from None
+    mol, ids, tissue_um = layer_points(root, pair, doc)
+    he_um = float(pair["he_um_per_px"])
+    warped = bool(doc.get("warp"))
+    if warped:
+        frame, xy = {TISSUE_SYSTEM: Identity()}, tissue_um
+    else:
+        matrix = np.vstack([np.asarray(doc["matrix"], float), [0, 0, 1]])
+        frame, xy = {LAYER_SYSTEM: Identity(), TISSUE_SYSTEM: Affine(matrix, input_axes=("x", "y"), output_axes=("x", "y"))}, mol.xy
+    table = pd.DataFrame({"x": xy[:, 0], "y": xy[:, 1], "id": ids, "window_state": _states(root, pair, tissue_um)})
+    points = {"points": PointsModel.parse(table, transformations=frame)}
+    shapes = {}
+    if mol.unit in ("spots", "bins"):
+        diameter, _ = _spot_diameter_px(mol, tissue_um, 1.0)
+        shapes["discs"] = ShapesModel.parse(xy, geometry=0, radius=diameter / 2, transformations=frame)
+    info = {**_info(pair, doc, tier), "points": "x and y are the layer's own micrometres; the transformation to tissue_um is the stored "
+            "affine" if not warped else "x and y are tissue_um: the stored warp was applied, so no matrix exists",
+            "image": "level 0 of the tissue image in its own pixels, with a scale to tissue_um"}
+    images, held = {}, None
+    if image_shown:
+        data, dims, held = _image_levels(Path(pair["tissue_image"]))
+        images["he"] = Image2DModel.parse(data, dims=dims, scale_factors=[2, 2, 2],
+                                          transformations={TISSUE_SYSTEM: Scale([he_um, he_um], axes=("x", "y"))})
+    else:
+        info["image"] = "not stored: the project's data-use terms forbid showing the image"
+    try:
+        sdata = SpatialData(images=images, points=points, shapes=shapes)
+        sdata.attrs["tissuetie"] = info
+        sdata.write(path, overwrite=True)
+    finally:
+        if held is not None:
+            held.close()
+    return path

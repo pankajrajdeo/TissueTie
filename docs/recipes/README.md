@@ -9,7 +9,7 @@ tool writes.
 | --- | --- | --- |
 | [scanpy.md](scanpy.md) | scanpy, AnnData: `export --kind anndata` onto your object, `sc.pl.spatial` on the H&E | yes |
 | [squidpy.md](squidpy.md) | squidpy: `sq.pl.spatial_scatter` and image features per spot | yes |
-| [spatialdata.md](spatialdata.md) | SpatialData: the H&E as an image, points and shapes with the record as a transformation | yes |
+| [spatialdata.md](spatialdata.md) | SpatialData: `export --kind spatialdata`, the H&E as an image, points and shapes with the record as a transformation | yes |
 | [napari.md](napari.md) | napari: the H&E pyramid and a points layer with the record as its affine | yes, with `ViewerModel` (no window opened) |
 | [qupath.md](qupath.md) | QuPath: a Groovy `AffineTransform` and `export --kind geojson` points in image pixels | the files are generated and checked; the Groovy was not run and the GeoJSON was not imported into QuPath |
 | [xenium_explorer.md](xenium_explorer.md) | Xenium Explorer: the alignment CSV | the file is checked against its definition; not loaded into Explorer |
@@ -42,6 +42,7 @@ tool writes.
 | `<out>/<s>_imagealignment.csv` | `tissuetie export --kind explorer_csv` | the Xenium Explorer matrix |
 | `<out>/<s>_<l>.h5ad` | `tissuetie export --kind anndata` | one section for scanpy and squidpy: pixels, thumbnail, scale factors, tier |
 | `<out>/<s>_<l>.geojson` | `tissuetie export --kind geojson` | the points in H&E pixels for QuPath |
+| `<out>/<s>_<l>.zarr` | `tissuetie export --kind spatialdata` | the H&E, the points and the stored affine as a SpatialData object |
 | `<out>.csv` and `<out>.csv.json` | `tissuetie apply` | the points in H&E micrometres and pixels, `window_state` per point, and the tier, error and version |
 | `PROJECT/summary.tsv` | `tissuetie align` | one row per section and layer |
 
@@ -67,5 +68,4 @@ that read the slide read it lazily from the pyramid, except the thumbnails of `s
 
 - The windows of the select and fit sets in `window_map`: until the measurement lists them, `window_state` is `not_listed`
   for a point in such a window, and the unread-area rule of `tiles.md` covers only the listed windows.
-- A SpatialData file: `spatialdata.md` writes it in a few lines from the record.
 - A way to merge the project folders of runs made in separate directories (Nextflow tasks, jobs on several nodes).

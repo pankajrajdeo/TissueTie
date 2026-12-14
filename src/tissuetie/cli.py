@@ -6,7 +6,7 @@ import sys
 from dataclasses import replace
 from pathlib import Path
 
-from . import __version__, advice, audit, config, memory, threads
+from . import __version__, advice, audit, config, memory, report, threads, verdict
 from .apply import PENDING_FLAG, ApplyError, apply_table
 from .hints import install_hint
 from .inputs import InputError
@@ -79,40 +79,40 @@ def align_command(args) -> int:
                      subject=args.subject, group=args.group, elastic=args.elastic, seed=args.seed,
                      why=args.why, table=args.table, scalefactors=args.scalefactors, coordinate_um_per_px=args.coordinate_um_per_px, bin_size=args.bin_size, overlay=not args.no_overlay, hash_mode=args.hash, hash_limit_gb=args.hash_limit_gb,
                      pixel_size_confirmed=args.pixel_size_confirmed)
-    shown = "not measured" if doc["residual_um"] is None else f"{doc['residual_um']} um on tissue the fit did not see"
-    print(f"{doc['section']}/{doc['layer']}: {doc['tier']}, {shown}, {doc['status'].replace('_', ' ')}")
-    if doc.get("reason"):
-        print(f"  {doc['reason']}")
-    below = doc["residual_um"] is not None and doc["residual_um"] <= doc["limits"]["tissue_um"]
-    for r in doc["reasons"]:
-        if not (r["code"] == "pending" and below):
-            print(f"  {r['text']}")
+    print(verdict.align_line(doc))
+    for line in verdict.align_details(doc):
+        print(f"  {line}")
     for step in advice.for_pair(args.out, doc["section"], doc["layer"], doc):
         print(f"Next: {step}")
     print(f"written to {Path(args.out).resolve()}", file=sys.stderr)
+    if args.report:
+        path = report.write_project_report(args.out, args.report, [(doc["section"], doc["layer"])])
+        print(f"report written to {path.resolve()}", file=sys.stderr)
     return 0
 
 
 def check_command(args) -> int:
-    r = check_pair(args.transform, molecular=args.molecular, image=args.image, settings=_settings(args.set), um_per_px=args.um_per_px,
+    if args.transform is not None and args.alignment is not None:
+        raise InputError("The transform was given twice, as TRANSFORM and with --alignment. Give it once.")
+    r = check_pair(args.transform if args.transform is not None else args.alignment, molecular=args.molecular, image=args.image, settings=_settings(args.set), um_per_px=args.um_per_px,
                    reference=args.reference, reference_um_per_px=args.reference_um_per_px,
                    reference_kind=args.reference_kind, platform=args.platform, unit=args.unit, pairing=args.pairing,
                    section=args.section, layer=args.layer, seed=args.seed, table=args.table, scalefactors=args.scalefactors,
-                   coordinate_um_per_px=args.coordinate_um_per_px, bin_size=args.bin_size)
+                   coordinate_um_per_px=args.coordinate_um_per_px, bin_size=args.bin_size, **({"detail": True} if args.report else {}))
     verified = r["tier"] in ("nucleus_verified", "tissue_verified")
-    shown = "not measured" if r["residual_um"] is None else \
-        f"{r['residual_um']:.2f} um on tissue the transform was not fitted to ({r['n']} {r['basis']})"
-    print(f"{r['section']}/{r['layer']}: {r['tier']}, {shown}; limits {r['limits']['nucleus_um']:g} um for cells and "
-          f"{r['limits']['tissue_um']:g} um for tissue; transform: {r['transform']}")
-    if r.get("independence") == "unknown":
-        print("  whether this record was fitted on the windows that measure it is not recorded, so the figure may be too good "
-              "and independence is unknown")
-    elif r.get("independence") == "report_only":
-        print("  the record was fitted by TissueTie: only the windows it was not fitted or selected on were read")
-    for note in r["notes"]:
-        print(f"  {note}")
+    print(verdict.check_line(r))
+    for line in verdict.check_details(r):
+        print(f"  {line}")
     for step in advice.next_steps(r):
         print(f"Next: {step}")
+    if args.report:
+        options = {"--um-per-px": args.um_per_px, "--reference": args.reference and Path(args.reference).name,
+                   "--reference-um-per-px": args.reference_um_per_px, "--reference-kind": args.reference_kind, "--platform": args.platform,
+                   "--unit": args.unit, "--pairing": args.pairing, "--scalefactors": args.scalefactors and Path(args.scalefactors).name,
+                   "--table": args.table, "--bin-size": args.bin_size, "--coordinate-um-per-px": args.coordinate_um_per_px,
+                   "--seed": args.seed}
+        path = report.write(args.report, [report.view_from_check(r, options)], f"TissueTie quality report: {r['section']}/{r['layer']}")
+        print(f"report written to {path.resolve()}", file=sys.stderr)
     return 0 if verified else 1
 
 
@@ -207,19 +207,25 @@ def parser() -> argparse.ArgumentParser:
                    "file over --hash-limit-gb, a partial hash; full hashes whole files")
     a.add_argument("--hash-limit-gb", type=float, default=2.0, help="the size above which auto hashes only the first and last 64 MB")
     a.add_argument("--set", action="append", metavar="KEY=VALUE", help="limits.nucleus_um or limits.tissue_um")
+    a.add_argument("--report", default=None, metavar="FILE.html", help="also write one self-contained HTML quality report of this "
+                   "section: the tier, the three numbers with their limits, the window map, the overlay, the reasons and what was checked")
     a.set_defaults(run=align_command)
-    e = sub.add_parser("export", help="write transforms, the Xenium Explorer matrix or the summary of a project")
+    e = sub.add_parser("export", help="write transforms, the Xenium Explorer matrix, a SpatialData object, the summary or the HTML quality report of a project")
     e.add_argument("project", help="a project folder written by `tissuetie align`")
-    e.add_argument("--kind", required=True, choices=("transforms", "explorer_csv", "anndata", "geojson", "summary"))
+    e.add_argument("--kind", required=True, choices=("transforms", "explorer_csv", "anndata", "geojson", "spatialdata", "summary", "report"))
     e.add_argument("--out", default=None, help="where to write (default: <project>/exports)")
     e.add_argument("--section", action="append", default=None)
     e.add_argument("--fixed-um-per-px", type=float, default=None, help="pixel size of the Xenium morphology image")
     e.add_argument("--format", choices=("tsv", "csv", "json"), default="tsv")
     e.set_defaults(run=export_command)
     c = sub.add_parser("check", help="measure a transform that already exists; exit 0 when it is verified, 1 when not")
-    c.add_argument("transform", help="a TissueTie transform.json, a Xenium Explorer alignment CSV, or six numbers "
+    c.add_argument("transform", nargs="?", default=None, help="a TissueTie transform.json, a Xenium Explorer alignment CSV, or six numbers "
                                      "a,b,tx,c,d,ty (layer micrometres to tissue micrometres); a list whose first number is "
-                                     "negative is accepted as one argument, quoted as \"-0.5,0,10,0,0.5,20\" or after --")
+                                     "negative is accepted as one argument, quoted as \"-0.5,0,10,0,0.5,20\" or after --. Left out, "
+                                     "when --molecular is a Xenium output folder, the one *imagealignment.csv in that folder, "
+                                     "else beside the image, is checked; none or several is refused with what was found")
+    c.add_argument("--alignment", default=None, help="the Explorer alignment CSV (or other transform) to check, the same as giving "
+                    "it as TRANSFORM")
     c.add_argument("--molecular", required=True, help="the molecular data, as for `align`")
     c.add_argument("--image", required=True)
     c.add_argument("--um-per-px", type=float, default=None)
@@ -239,6 +245,7 @@ def parser() -> argparse.ArgumentParser:
     c.add_argument("--layer", default=None)
     c.add_argument("--seed", type=int, default=0)
     c.add_argument("--set", action="append", metavar="KEY=VALUE", help="limits.nucleus_um or limits.tissue_um")
+    c.add_argument("--report", default=None, metavar="FILE.html", help="also write one self-contained HTML quality report of this check")
     c.set_defaults(run=check_command)
     ap = sub.add_parser("apply", help="apply a section's stored transform to a table of coordinates")
     ap.add_argument("project", help="a project folder written by `tissuetie align`")

@@ -104,6 +104,12 @@ def main(pulled, dest, out_dir="out", prefix="V10_"):
     hdr = ["scale", "condition", "shift_um", "n_sections", "mean_r_over_sections", "median_padded_share", "max_padded_share", "n_paired_with_vendor", "diff_vs_vendor_median", "diff_vs_vendor_min", "diff_vs_vendor_max",
            "sections_lower_than_vendor", "wilcoxon_exact_p", "diff_vs_shift0_median", "diff_vs_shift0_min", "diff_vs_shift0_max", "sections_lower_than_shift0", "wilcoxon_exact_p_vs_shift0"]
     write_tsv(f"{dest}/{prefix}summary.tsv", out, hdr)
+    counts = {}
+    for r in runs:
+        for a in json.loads(r["alpha_per_fold"]):
+            counts[(r["scale"], a)] = counts.get((r["scale"], a), 0) + 1
+    arows = [{"scale": s, "alpha": a, "folds_chosen": n, "share_of_folds_at_scale": n / sum(v for (s2, _), v in counts.items() if s2 == s)} for (s, a), n in sorted(counts.items())]
+    write_tsv(f"{dest}/{prefix}alpha.tsv", arows, ["scale", "alpha", "folds_chosen", "share_of_folds_at_scale"])
     print(f"{len(secs)} sections with results, {len(status)} sections listed")
 
 

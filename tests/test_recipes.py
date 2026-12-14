@@ -144,7 +144,7 @@ def test_spatialdata_attaches_the_record_as_a_transformation(workdir):
     from spatialdata.transformations import Scale, get_transformation
 
     ns = run_recipe("spatialdata.md")
-    sdata = read_zarr(str(workdir / "section.zarr"))
+    sdata = read_zarr(str(workdir / "export" / "S1_layer.zarr"))
     assert set(sdata.coordinate_systems) == {"layer_um", "tissue_um"}
     scale = get_transformation(sdata["he"], to_coordinate_system="tissue_um")
     assert isinstance(scale, Scale) and np.allclose(scale.to_affine_matrix(("x", "y"), ("x", "y")), np.diag([0.5, 0.5, 1.0]))
@@ -156,16 +156,16 @@ def test_spatialdata_attaches_the_record_as_a_transformation(workdir):
     assert np.array_equal(np.asarray(levels[0][:, 1000:1010, 2000:2010]).transpose(1, 2, 0), crop)
     want = expected_pixels(workdir / "project", "S1", spots(workdir)) * 0.5
     assert np.allclose(ns["placed"][["x", "y"]].to_numpy(), want, atol=1e-3)
-    assert ns["record"]["tier"] == "tissue_verified"
+    assert np.allclose(ns["mine_placed"][["x", "y"]].to_numpy(), want, atol=1e-3)
+    assert sdata.attrs["tissuetie"]["tier"] == "tissue_verified" and tissuetie.read_record("project", "S1")["tier"] == "tissue_verified"
 
 
 @needs("spatialdata")
-def test_spatialdata_recipe_refuses_a_pending_section(workdir):
-    text = (RECIPES / "spatialdata.md").read_text().replace('SECTION, LAYER = Path("project"), "S1"', 'SECTION, LAYER = Path("project"), "S2"')
-    code = next(c for lang, c, _ in blocks("spatialdata.md") if "SECTION, LAYER" in c).replace('"S1"', '"S2"')
-    assert text != (RECIPES / "spatialdata.md").read_text()
-    with pytest.raises(AssertionError, match="pending section"):
-        exec(compile(code, "spatialdata.md:S2", "exec"), {"__name__": "recipe"})
+def test_spatialdata_export_refuses_a_pending_section(workdir):
+    done = subprocess.run(["tissuetie", "export", "project", "--kind", "spatialdata", "--section", "S2", "--out", "export"],
+                          capture_output=True, text=True)
+    assert done.returncode == 2 and "not exported" in done.stderr and "pending" in done.stderr
+    assert not (workdir / "export").exists() or not list((workdir / "export").glob("S2*"))
 
 
 @needs("napari", "tifffile", "zarr")

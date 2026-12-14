@@ -38,6 +38,7 @@ pip install "tissuetie[app]"     # adds `serve`
 pip install "tissuetie[elastic]" # adds the non-rigid refinement (itk-elastix)
 pip install "tissuetie[h5ad]"    # adds AnnData .h5ad files (h5py)
 pip install "tissuetie[anndata]" # adds `export --kind anndata` (anndata)
+pip install "tissuetie[spatialdata]" # adds `export --kind spatialdata` (spatialdata)
 pip install "tissuetie[all]"     # every extra above
 ```
 
@@ -50,6 +51,7 @@ pip install -e ".[app]"     # adds `serve`
 pip install -e ".[elastic]" # adds the non-rigid refinement (itk-elastix)
 pip install -e ".[h5ad]"    # adds AnnData .h5ad files (h5py)
 pip install -e ".[anndata]" # adds `export --kind anndata` (anndata)
+pip install -e ".[spatialdata]" # adds `export --kind spatialdata` (spatialdata)
 pip install -e ".[all]"     # every extra above
 ```
 

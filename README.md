@@ -46,6 +46,7 @@ pip install "tissuetie[app]"     # adds `serve`, the review app's server; the wh
 pip install "tissuetie[elastic]" # adds the non-rigid refinement (itk-elastix, about 0.9 GB)
 pip install "tissuetie[h5ad]"    # adds AnnData .h5ad files (h5py)
 pip install "tissuetie[anndata]" # adds `export --kind anndata` (anndata)
+pip install "tissuetie[spatialdata]" # adds `export --kind spatialdata` (spatialdata)
 pip install "tissuetie[all]"     # every extra above
 ```
 
@@ -59,6 +60,7 @@ pip install -e ".[app]"     # adds `serve`, the review app's server
 pip install -e ".[elastic]" # adds the non-rigid refinement (itk-elastix, about 0.9 GB)
 pip install -e ".[h5ad]"    # adds AnnData .h5ad files (h5py)
 pip install -e ".[anndata]" # adds `export --kind anndata` (anndata)
+pip install -e ".[spatialdata]" # adds `export --kind spatialdata` (spatialdata)
 pip install -e ".[all]"     # every extra above
 ```
 
@@ -79,12 +81,14 @@ tissuetie demo MY_DEMO
 measures the transform you have, proposes nothing, and gives it a tier or a refusal:
 
 ```
-tissuetie check TRANSFORM --molecular XENIUM_FOLDER --image SLIDE.ome.tif
+tissuetie check --molecular XENIUM_FOLDER --image SLIDE.ome.tif
 ```
 
-`TRANSFORM` is a Xenium Explorer alignment CSV, a TissueTie `transform.json` or six numbers `a,b,tx,c,d,ty`. The command
-exits with 0 when the placement is verified and 1 when it is not. The cells of the sample sit 900 µm and 600 µm away from
-where its slide has them, and these six numbers undo that:
+Given a Xenium output folder, `check` takes the one `*imagealignment.csv` in that folder, else beside the image, and says which
+file it is checking. With none or several it stops and lists what it found. To check another transform, give it first:
+`tissuetie check TRANSFORM --molecular ... --image ...`, where `TRANSFORM` is a Xenium Explorer alignment CSV, a TissueTie
+`transform.json` or six numbers `a,b,tx,c,d,ty`. The command exits with 0 when the placement is verified and 1 when it is not.
+The cells of the sample sit 900 µm and 600 µm away from where its slide has them, and these six numbers undo that:
 
 ```
 tissuetie check 1,0,-900,0,1,-600 --molecular MY_DEMO/cells --image MY_DEMO/slide.ome.tiff
@@ -99,14 +103,16 @@ tissuetie serve PROJECT
 
 Give the files as the vendor ships them: a Xenium folder, a Space Ranger or Visium HD folder or its `tissue_positions` file, a
 SpatialData `.zarr`, an AnnData `.h5ad` with `obsm/spatial`, or a table of x and y in micrometres
-([`docs/FORMATS.md`](docs/FORMATS.md)). `serve` opens the review app in your browser and listens on this machine only.
+([`docs/FORMATS.md`](docs/FORMATS.md)). `serve` opens the review app in your browser and listens on this machine only. Add `--report quality.html` to `align` or `check`
+for one self-contained HTML quality report of that section (the tier, the error with its limit, a map of the windows, the overlay
+and what was checked); it opens from disk with no network, and `tissuetie export PROJECT --kind report` writes one for a whole project.
 
 | Command | Does |
 | --- | --- |
 | `tissuetie align` | proposes placements, measures each, writes the project folder |
 | `tissuetie check` | measures a transform you already have, from any tool, and gives it a tier or a refusal |
 | `tissuetie apply` | moves a table of coordinates with a stored transform |
-| `tissuetie export` | writes transforms, a Xenium Explorer CSV, AnnData, GeoJSON or the summary table |
+| `tissuetie export` | writes transforms, a Xenium Explorer CSV, AnnData, GeoJSON, a SpatialData object, the summary table or the HTML quality report |
 | `tissuetie serve` | the review app: the overlay, what was tried, and manual correction with the score updating |
 
 The [recipes](docs/recipes/README.md) use the output in scanpy, squidpy, SpatialData, napari, QuPath, Xenium Explorer and R.

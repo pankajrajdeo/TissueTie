@@ -5,6 +5,7 @@ One line per document, grouped by what you want to do. Paths are relative to thi
 ## Use the tool
 
 - [TUTORIAL.md](TUTORIAL.md): align the synthetic sample that `tissuetie demo` writes and read each line of the output.
+- [TUTORIAL_XENIUM.md](TUTORIAL_XENIUM.md): the same steps on one public 10x Xenium section (download, check the shipped alignment, align, the report, SpatialData); run once on the cluster, with the output of each command; the download and SpatialData steps were not run.
 - [INSTALL.md](INSTALL.md): supported Python versions, the optional extras, tested environments, building the review app and a wheel.
 - [PROJECTS.md](PROJECTS.md): what a run writes into the project folder, the review step, reproducible runs and what an audit record holds before you share it.
 - [TIERS.md](TIERS.md): what each tier permits for cells, spots and bins, and why alignment error matters.

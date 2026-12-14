@@ -5,7 +5,7 @@ type: software
 authors:
   - family-names: Rajdeo
     given-names: Pankaj
-version: 0.1.1
+version: 0.2.0
 date-released: 2026-12-14
 repository-code: "https://github.com/pankajrajdeo/TissueTie"
 doi: "10.5281/zenodo.25199794"

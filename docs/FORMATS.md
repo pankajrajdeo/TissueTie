@@ -187,13 +187,14 @@ Every kind is refused by name for a section whose tier is pending, and a section
 | `transforms` | `<section>_<layer>.json` | the record: matrix or warp, tier, residual, reasons, `coordinate_convention` |
 | `explorer_csv` | `<section>_imagealignment.csv` and `.csv.json` | the 3x3 matrix, H&E pixels to Xenium pixels; the sidecar holds `pixel_convention`, both pixel sizes, tier, version |
 | `anndata` | `<section>_<layer>.h5ad` | one section, no expression: `obs_names` the point ids, `obsm["spatial"]` level-0 pixels of the tissue image, `obsm["spatial_um"]` micrometres in the tissue image's frame, `obsm["spatial_layer"]` the layer's own frame, `obs["window_state"]`, `uns["spatial"][<section>]` with `images["hires"]` (long side at most 2,000 px) and `scalefactors` `tissue_hires_scalef` and `spot_diameter_fullres`, and `uns["tissuetie"]` (tier, residual, version, convention) |
+| `spatialdata` | `<section>_<layer>.zarr` | one section: the image as `he` (level 0 and three downsampled levels, a scale to `tissue_um`; left out when the project's data-use terms forbid showing it), the layer's positions as `points` (`x`, `y`, `id`, `window_state`) and, for spots and bins, as `discs`, with the layer's own frame `layer_um`, the stored affine to `tissue_um`, and `attrs["tissuetie"]` (tier, residual, version, convention); a warp is applied to the positions and no `layer_um` system is written |
 | `geojson` | `<section>_<layer>.geojson` | a FeatureCollection of Points in level-0 pixels of the tissue image, `id` and `window_state` per feature, a top-level `tissuetie` member with the tier and the convention |
 | `summary` | `summary.tsv|csv|json` | one row per section |
 
-AnnData needs the optional extra: `pip install 'tissuetie[anndata]'`; without it the export says so and writes nothing.
+AnnData needs the optional extra: `pip install 'tissuetie[anndata]'`, and the SpatialData object `pip install 'tissuetie[spatialdata]'`; without it the export says so and writes nothing.
 The image is left out of the AnnData when the project's data-use terms forbid showing it, and `uns["tissuetie"]["image"]` says
 so. The spot diameter is 55 µm for Visium and otherwise the median distance to the nearest neighbour. The AnnData and GeoJSON
-files were read back in tests on synthetic projects only; no real Visium or Xenium section was exported.
+files, and the SpatialData object (read back with spatialdata 0.7.3), were read back in tests on synthetic projects only; no real Visium or Xenium section was exported.
 
 ## `window_state` in `tissuetie apply`
 
