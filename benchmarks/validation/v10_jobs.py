@@ -5,6 +5,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 V10 = "<work>/validation/V10"
 PY = "<work>/LungChat/venvs/encoder/bin/python"
 QUEUE = os.environ.get("V10_QUEUE", "gpu-a100")
+OUT = "out_grid1e6"
 
 
 def sections():
@@ -59,14 +60,14 @@ def stage_smoke():
 def stage_run():
     n = section_lines("targets")[1]
     lines = header("run", n, 3, 32000, "6:00", 8, "20G")
-    lines.append(run_line("sections_targets.tsv", "out"))
+    lines.append(run_line("sections_targets.tsv", OUT))
     return "run", "\n".join(lines) + "\n"
 
 
 def stage_status():
     n = section_lines("notargets")[1]
     lines = header("status", n, 4, 4000, "0:10", 1, None)
-    lines.append(run_line("sections_notargets.tsv", "out"))
+    lines.append(run_line("sections_notargets.tsv", OUT))
     return "status", "\n".join(lines) + "\n"
 
 

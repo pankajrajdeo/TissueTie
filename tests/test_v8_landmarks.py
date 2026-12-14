@@ -17,6 +17,7 @@ X = importlib.import_module("v8_extract")
 F = importlib.import_module("v8_fields")
 K = importlib.import_module("v8_kit")
 SC = importlib.import_module("v8_score")
+A = importlib.import_module("v8_affine")
 
 HE_UM = 0.2737751366283048
 XEN_UM = 0.2125
@@ -138,14 +139,15 @@ def test_ineligible_nuclei_are_never_drawn():
     assert all(ok[p["row"]] for p in picks)
 
 
-def make_dataset(tmp_path, per_section, shift_by_label, reader_noise=(0.0, 0.0), skip=(), n_extra_practice=2):
+def make_dataset(tmp_path, per_section, shift_by_label, reader_noise=(0.0, 0.0), skip=(), n_extra_practice=2, reader_noise_1=(0.0, 0.0), skip_2=(), skip_reason="ambiguous"):
     rng = np.random.default_rng(3)
     V = vendor_matrix()
     explorer = G.explorer_layer_um_to_image_um(V, HE_UM)
     fields, key, placements, r1, r2 = [], [], [], [], []
     labels = {"explorer": ("explorer", "", "", "exact")}
     for lab in shift_by_label:
-        labels[lab] = ("tissuetie", "c936bc65f", lab.rsplit("/", 1)[1], "exact")
+        tool, setting, start = lab.split("/")
+        labels[lab] = (tool, setting, start, "exact")
     ts = "2026-01-01T00:00:00Z"
     k = 0
 
@@ -182,15 +184,18 @@ def make_dataset(tmp_path, per_section, shift_by_label, reader_noise=(0.0, 0.0),
                                    "j11": explorer[0, 0], "j12": explorer[0, 1], "j21": explorer[1, 0], "j22": explorer[1, 1], "fit_max_um": 0})
             d_click = np.linalg.solve(dapi_aff[:, :2], c - dapi_aff[:, 2])
             h_native = truth_img / HE_UM
-            h_click = np.linalg.solve(he_aff[:, :2], h_native - he_aff[:, 2])
-            noise1 = np.zeros(2)
+            noise1 = np.asarray(reader_noise_1) / HE_UM
             noise2 = np.asarray(reader_noise) / HE_UM
+            h1 = np.linalg.solve(he_aff[:, :2], h_native + noise1 - he_aff[:, 2])
             h2 = np.linalg.solve(he_aff[:, :2], h_native + noise2 - he_aff[:, 2])
             if fid in skip:
-                r1.append(reader_row("reader_1", fid, cohort == "practice", skipped="ambiguous"))
+                r1.append(reader_row("reader_1", fid, cohort == "practice", skipped=skip_reason))
             else:
-                r1.append(reader_row("reader_1", fid, cohort == "practice", d_click, h_click))
-            r2.append(reader_row("reader_2", fid, cohort == "practice", d_click, h2))
+                r1.append(reader_row("reader_1", fid, cohort == "practice", d_click, h1))
+            if fid in skip_2:
+                r2.append(reader_row("reader_2", fid, cohort == "practice", skipped=skip_reason))
+            else:
+                r2.append(reader_row("reader_2", fid, cohort == "practice", d_click, h2))
     return fields, key, placements, r1, r2
 
 
@@ -201,19 +206,62 @@ def write(path, columns, rows):
         w.writerows(rows)
 
 
-def stage(tmp_path, fields, key, placements, r1, r2, readme_hashes=True):
+def default_mappings(fields, placements):
+    explorer = G.explorer_layer_um_to_image_um(vendor_matrix(), HE_UM)
+    sec_of = {f["field_id"]: f["section"] for f in fields}
+    rows, seen = [], set()
+    for p in placements:
+        k = (sec_of[p["field_id"]], p["label"])
+        if k in seen:
+            continue
+        seen.add(k)
+        tool = p["tool"]
+        row = {"section": k[0], "label": p["label"], "tool": tool, "setting": p["setting"], "start": p["start"]}
+        if tool == "explorer":
+            row.update(scored_stage="vendor_matrix", v7_status="expressible", v7_matrix_source=A.EXPLORER_SOURCE)
+        elif tool == "tissuetie":
+            row.update(scored_stage="stored_affine_record", v7_status="not_a_v7_cell")
+        else:
+            row.update(scored_stage="final_mapping_sampled", v7_status="expressible", v7_matrix_source="matrix_um")
+        if row["v7_status"] == "expressible":
+            for name, v in zip(A.AFFINE_COLUMNS, explorer.ravel()):
+                row[name] = repr(float(v))
+        rows.append(row)
+    return rows
+
+
+def default_v7(mappings):
+    rows = []
+    for m in mappings:
+        if m["tool"] == "tissuetie":
+            continue
+        explorer = m["tool"] == "explorer"
+        rows.append({"cohort_group": "Untouched", "section": m["section"], "tool_id": m["tool"], "setting": m["setting"], "start": "-" if explorer else m["start"],
+                     "row_type": "vendor" if explorer else "counted", "status": "ok", "reason": "", "displacement_um": "0.5", "displacement_basis": "stored 90th percentile of the final mapping",
+                     "displacement_class": "within_3um", "tier": "nucleus_verified", "matrix_source": m["v7_matrix_source"]})
+    return rows
+
+
+V7_COLUMNS = ["cohort_group", "section", "tool_id", "setting", "start", "row_type", "status", "reason", "displacement_um", "displacement_basis", "displacement_class", "tier", "matrix_source"]
+
+
+def stage(tmp_path, fields, key, placements, r1, r2, readme_hashes=True, mappings=None, v7=None):
     d = tmp_path
     write(d / "fields.tsv", F.FIELD_COLUMNS, fields)
     write(d / "key.tsv", list(key[0].keys()), key)
     write(d / "placements.tsv", X.PLACEMENT_COLUMNS, placements)
     write(d / "r1.tsv", SC.READER_COLUMNS, r1)
     write(d / "r2.tsv", SC.READER_COLUMNS, r2)
+    mappings = default_mappings(fields, placements) if mappings is None else mappings
+    write(d / "mappings.tsv", A.MAPPING_COLUMNS, mappings)
+    write(d / "v7.tsv", V7_COLUMNS, default_v7(mappings) if v7 is None else v7)
     lines = ["# README", ""]
     if readme_hashes:
         lines += [f"| V8_reader_1.tsv | {SC.sha256_file(d / 'r1.tsv')} |", f"| V8_reader_2.tsv | {SC.sha256_file(d / 'r2.tsv')} |"]
     (d / "README.md").write_text("\n".join(lines))
     return {"readme": str(d / "README.md"), "fields": str(d / "fields.tsv"), "readers": {"reader_1": str(d / "r1.tsv"), "reader_2": str(d / "r2.tsv")}, "key": str(d / "key.tsv"),
-            "placements": str(d / "placements.tsv"), "tiers": str(d / "none.tsv"), "runs": str(d / "none2.tsv"), "out": str(d / "out")}
+            "placements": str(d / "placements.tsv"), "mappings": str(d / "mappings.tsv"), "v7": str(d / "v7.tsv"), "tiers": str(d / "none.tsv"), "runs": str(d / "none2.tsv"),
+            "out": str(d / "out")}
 
 
 def rows_of(path):
@@ -377,3 +425,310 @@ def test_certificate_counts_use_the_tiers_and_name_the_sections_the_consensus_sc
     assert rows["landmark_confirmed"]["numerator"] == 2 and rows["landmark_confirmed"]["denominator"] == 3
     assert rows["landmark_contradicted"]["numerator"] == 1 and rows["landmark_contradicted"]["note"] == "sec_b"
     assert "sec_c: not assessable by the Consensus score" in rows
+
+
+def explorer_affine():
+    return G.explorer_layer_um_to_image_um(vendor_matrix(), HE_UM)
+
+
+def with_affine(row, A_):
+    for name, v in zip(A.AFFINE_COLUMNS, np.asarray(A_, float).ravel()):
+        row[name] = repr(float(v))
+    return row
+
+
+def blank_affine(row):
+    for name in A.AFFINE_COLUMNS:
+        row[name] = ""
+    return row
+
+
+def sections_of(res, key="sections"):
+    return {(r["section"], r["label"]): r for r in res[key]}
+
+
+def test_two_readers_whose_errors_cancel_are_reported_separately(tmp_path):
+    lab = "tissuetie/c936bc65f/A"
+    fields, key, placements, r1, r2 = make_dataset(tmp_path, {"sec_a": 20}, {lab: np.zeros(2)}, reader_noise=(-2.5, 0.0), reader_noise_1=(2.5, 0.0))
+    res = SC.run(stage(tmp_path, fields, key, placements, r1, r2))
+    row = section_row(res, "sec_a", lab)
+    assert row["median_um"] == pytest.approx(0.0, abs=5e-3) and row["p90_um"] == pytest.approx(0.0, abs=5e-3)
+    assert row["landmark_class"] == "landmark_confirmed"
+    assert row["own_median_reader_1_um"] == pytest.approx(2.5, abs=5e-3) and row["own_p90_reader_1_um"] == pytest.approx(2.5, abs=5e-3)
+    assert row["own_median_reader_2_um"] == pytest.approx(2.5, abs=5e-3) and row["own_p90_reader_2_um"] == pytest.approx(2.5, abs=5e-3)
+    assert row["n_marked_reader_1"] == 20 and row["n_marked_reader_2"] == 20
+    rd = next(r for r in res["readers"] if r["section"] == "sec_a" and r["stratum"] == "all")
+    assert rd["disagreement_median_um"] == pytest.approx(5.0, abs=5e-3) and rd["disagreement_p90_um"] == pytest.approx(5.0, abs=5e-3)
+
+
+def test_own_reader_statistics_use_every_field_that_reader_marked(tmp_path):
+    lab = "tissuetie/c936bc65f/A"
+    fields, key, placements, r1, r2 = make_dataset(tmp_path, {"sec_a": 20}, {lab: np.zeros(2)}, reader_noise=(1.0, 0.0))
+    skip = {f["field_id"] for f in fields if f["section"] == "sec_a"}
+    skip = set(sorted(skip)[:6])
+    fields, key, placements, r1, r2 = make_dataset(tmp_path, {"sec_a": 20}, {lab: np.zeros(2)}, reader_noise=(1.0, 0.0), skip=skip)
+    res = SC.run(stage(tmp_path, fields, key, placements, r1, r2))
+    row = section_row(res, "sec_a", lab)
+    assert row["n_fields_both"] == 14 and row["assessable"] == "no"
+    assert row["n_marked_reader_1"] == 14 and row["n_marked_reader_2"] == 20
+    assert row["own_median_reader_2_um"] == pytest.approx(1.0, abs=5e-3)
+    assert row["own_median_reader_1_um"] == pytest.approx(0.0, abs=5e-3)
+    rd = next(r for r in res["readers"] if r["section"] == "sec_a" and r["stratum"] == "all")
+    assert rd["n_offered"] == 20 and rd["n_joint"] == 14 and rd["n_skipped_reader_1"] == 6 and rd["n_skipped_reader_2"] == 0
+    assert rd["skip_ambiguous_reader_1"] == 6 and rd["skip_not_found_in_he_reader_1"] == 0
+    assert rd["n_skipped_both"] == 0 and rd["n_skipped_either"] == 6
+
+
+def test_strata_are_counted_offered_marked_and_flagged_when_thin(tmp_path):
+    lab = "tissuetie/c936bc65f/A"
+    shifts = {lab: {"sec_a": [unit_shift(1.0 if i % 4 != 3 else 6.0) for i in range(20)], "sec_b": [unit_shift(1.0)] * 8}}
+    fields, key, placements, r1, r2 = make_dataset(tmp_path, {"sec_a": 20, "sec_b": 8}, shifts)
+    unm = [f["field_id"] for f in fields if f["section"] == "sec_a" and f["stratum"] == "unmeasured"]
+    thin = {f["field_id"] for f in fields if f["section"] == "sec_b" and f["stratum"] == "report"}
+    fields, key, placements, r1, r2 = make_dataset(tmp_path, {"sec_a": 20, "sec_b": 8}, shifts, skip=set(unm[:2]) | thin, skip_2=set(unm[:1]), skip_reason="not_found_in_he")
+    res = SC.run(stage(tmp_path, fields, key, placements, r1, r2))
+    rd = {(r["section"], r["stratum"]): r for r in res["readers"]}
+    for st in F.STRATA:
+        assert rd[("sec_a", st)]["n_offered"] == 5
+    u = rd[("sec_a", "unmeasured")]
+    assert u["n_marked_reader_1"] == 3 and u["n_marked_reader_2"] == 4 and u["n_joint"] == 3 and u["skip_not_found_in_he_reader_1"] == 2 and u["n_skipped_both"] == 1
+    assert u["evidence"] == "ok"
+    assert rd[("sec_b", "report")]["n_joint"] == 0 and rd[("sec_b", "report")]["evidence"].startswith("gap")
+    assert rd[("sec_a", "report")]["quota"] == F.QUOTA and rd[("sec_a", "report")]["shortfall"] == F.QUOTA - 5
+    st = {(r["section"], r["stratum"], r["label"]): r for r in res["strata"]}
+    assert st[("sec_a", "fit", lab)]["median_um"] == pytest.approx(1.0, abs=5e-3)
+    assert st[("sec_a", "unmeasured", lab)]["median_um"] == pytest.approx(6.0, abs=5e-3)
+    assert st[("sec_a", "unmeasured", lab)]["n_above_3um"] == 3
+    assert st[("sec_b", "report", lab)]["n_joint"] == 0 and st[("sec_b", "report", lab)]["evidence"].startswith("gap")
+    pooled = st[("all", "unmeasured", lab)]
+    assert pooled["n_offered"] == 5 + 2 and pooled["n_joint"] == 3 + 2
+    assert st[("all", "all", lab)]["n_joint"] == 20 - 2 + 8 - 2 - 0
+    diff = [r for r in res["summary"] if r["outcome"] == 4 and "unmeasured minus report" in r["item"] and r["scope"] == f"{lab}"]
+    assert diff and diff[0]["value"] == pytest.approx(5.0, abs=5e-3) and diff[0]["numerator"] == 1
+    notes = [r for r in res["summary"] if r["outcome"] == "notes"]
+    assert any("stratified sample" in r["note"] and "not an area-weighted" in r["note"] for r in notes)
+
+
+def test_known_error_controls_have_the_same_statistics_per_section_and_stratum(tmp_path):
+    lab = "tissuetie/c936bc65f/A+translate30"
+    fields, key, placements, r1, r2 = make_dataset(tmp_path, {"sec_a": 20, "sec_b": 20}, {lab: unit_shift(30.0)})
+    res = SC.run(stage(tmp_path, fields, key, placements, r1, r2))
+    for s in ("sec_a", "sec_b"):
+        row = section_row(res, s, lab)
+        assert row["kind"] == "control" and row["median_um"] == pytest.approx(30.0, abs=5e-3) and row["p90_um"] == pytest.approx(30.0, abs=5e-3)
+        assert row["median_reader_1_um"] == pytest.approx(30.0, abs=5e-3) and row["own_p90_reader_2_um"] == pytest.approx(30.0, abs=5e-3)
+        assert row["landmark_class"] == "landmark_contradicted" and row["reference_class"] == "beyond_28"
+    assert all(r["kind"] == "control" for r in res["strata"] if r["label"] == lab)
+    assert {r["stratum"] for r in res["strata"] if r["label"] == lab and r["section"] == "sec_a"} == set(F.STRATA) | {"all"}
+
+
+def test_undecided_is_never_counted_as_confirmed(tmp_path):
+    lab = "tissuetie/c936bc65f/A"
+    shifts = {lab: {"sec_a": [unit_shift(1.0)] * 20, "sec_b": [unit_shift(1.0)] * 17 + [unit_shift(4.0)] * 3, "sec_c": [unit_shift(4.0)] * 20}}
+    fields, key, placements, r1, r2 = make_dataset(tmp_path, {"sec_a": 20, "sec_b": 20, "sec_c": 20}, shifts)
+    paths = stage(tmp_path, fields, key, placements, r1, r2)
+    write(tmp_path / "tiers.tsv", ["section", "start", "tier", "eligible"], [{"section": s, "start": "A", "tier": "nucleus_verified", "eligible": "yes"} for s in SECTIONS])
+    paths["tiers"] = str(tmp_path / "tiers.tsv")
+    res = SC.run(paths)
+    rows = {r["item"]: r for r in res["summary"] if r["outcome"] == 2 and r["scope"] == "TissueTie start A certificates"}
+    assert (rows["landmark_confirmed"]["numerator"], rows["not_decided"]["numerator"], rows["landmark_contradicted"]["numerator"], rows["not_assessable"]["numerator"]) == (1, 1, 1, 0)
+    assert rows["not_decided"]["note"] == "sec_b" and rows["landmark_confirmed"]["note"] == "sec_a"
+    assert sum(rows[c]["numerator"] for c in rows if c != "nucleus_verified certificates") == 3
+
+
+def test_the_scored_mapping_is_recorded_and_the_matched_analysis_scores_the_stored_affine(tmp_path):
+    valis, cvs, pha = "valis/default/A", "cv_sift/default/A", "pharaoh/default/A"
+    shifts = {valis: unit_shift(8.0), cvs: unit_shift(2.0), pha: unit_shift(1.0)}
+    fields, key, placements, r1, r2 = make_dataset(tmp_path, {"sec_a": 20}, shifts)
+    maps = default_mappings(fields, placements)
+    for m in maps:
+        if m["label"] == valis:
+            m["v7_matrix_source"] = "affine fitted to mapped_aux.npy: the tool's global affine stage"
+        if m["label"] == cvs:
+            m["scored_stage"] = "matrix_um"
+            sh = unit_shift(2.0)
+            with_affine(m, np.hstack([explorer_affine()[:, :2], (explorer_affine()[:, 2] + sh)[:, None]]))
+        if m["label"] == pha:
+            m.update(scored_stage="matrix_um_homography", v7_status="excluded_projective", v7_reason="the stored matrix is a homography (projective term 1e-07)")
+            blank_affine(m)
+    res = SC.run(stage(tmp_path, fields, key, placements, r1, r2, mappings=maps))
+    s, mt = sections_of(res), sections_of(res, "sections_matched")
+    assert s[("sec_a", valis)]["median_um"] == pytest.approx(8.0, abs=5e-3) and s[("sec_a", valis)]["scored_stage"] == "final_mapping_sampled"
+    assert s[("sec_a", valis)]["analysis"] == "scored_as_stored"
+    assert s[("sec_a", pha)]["scored_stage"] == "matrix_um_homography"
+    assert mt[("sec_a", valis)]["median_um"] == pytest.approx(0.0, abs=5e-3) and mt[("sec_a", valis)]["analysis"] == "v7_stored_affine"
+    assert mt[("sec_a", valis)]["landmark_class"] == "landmark_confirmed" and s[("sec_a", valis)]["landmark_class"] == "landmark_contradicted"
+    assert mt[("sec_a", cvs)]["median_um"] == pytest.approx(2.0, abs=5e-3)
+    assert ("sec_a", pha) not in mt
+    links = {r["label"]: r for r in res["matched_cells"]}
+    assert links[valis]["matched"] == "yes" and float(links[valis]["stored_p90_um"]) == pytest.approx(8.0, abs=5e-3) and float(links[valis]["v7_affine_p90_um"]) == pytest.approx(0.0, abs=5e-3)
+    assert links[valis]["stored_landmark_class"] == "landmark_contradicted" and links[valis]["v7_affine_landmark_class"] == "landmark_confirmed"
+    assert links[pha]["matched"] == "no" and "homography" in links[pha]["exclusion_reason"] and links[pha]["v8_scored_stage"] == "matrix_um_homography"
+    summ = {(r["scope"], r["item"]): r for r in res["summary"] if r["outcome"] == "matched"}
+    assert summ[("V7 tool cells", "status ok in V7")]["numerator"] == 3
+    assert summ[("V7 tool cells", "matched: the V7 stored affine scored at the landmarks")]["numerator"] == 2
+    assert summ[("V7 tool cells", "excluded: excluded_projective")]["numerator"] == 1
+    mp = {(r["scope"], r["item"]): r for r in res["summary"] if r["outcome"] == "mapping"}
+    assert any(k[1] == "final_mapping_sampled" and k[0] == "valis start A" for k in mp)
+
+
+def test_matched_rows_are_excluded_when_v7_has_no_cell_or_the_stored_affine_source_differs(tmp_path):
+    a, b, c = "elastix/recommended/A", "wsireg/default/A", "palom/default/A"
+    fields, key, placements, r1, r2 = make_dataset(tmp_path, {"sec_a": 20}, {a: unit_shift(1.0), b: unit_shift(1.0), c: unit_shift(1.0)})
+    maps = default_mappings(fields, placements)
+    v7 = default_v7(maps)
+    for r in v7:
+        if r["tool_id"] == "elastix":
+            r["status"], r["reason"] = "not_expressible", "no global matrix and no stored mapped points"
+        if r["tool_id"] == "wsireg":
+            r["matrix_source"] = "affine fitted to mapped.npy"
+    res = SC.run(stage(tmp_path, fields, key, placements, r1, r2, mappings=maps, v7=v7))
+    links = {r["label"]: r for r in res["matched_cells"]}
+    assert links[a]["matched"] == "no" and "V7 status not_expressible" in links[a]["exclusion_reason"]
+    assert links[b]["matched"] == "no" and "differs" in links[b]["exclusion_reason"]
+    assert links[c]["matched"] == "yes"
+    assert {r["label"] for r in res["sections_matched"]} == {c, "explorer"}
+
+
+def test_scoring_refuses_a_placement_with_no_mapping_record(tmp_path):
+    lab = "valis/default/A"
+    fields, key, placements, r1, r2 = make_dataset(tmp_path, {"sec_a": 16}, {lab: np.zeros(2)})
+    maps = [m for m in default_mappings(fields, placements) if m["label"] != lab]
+    with pytest.raises(SystemExit, match="mapping record"):
+        SC.run(stage(tmp_path, fields, key, placements, r1, r2, mappings=maps))
+
+
+def test_freeze_is_recorded_before_scoring_and_checks_both_files(tmp_path):
+    lab = "tissuetie/c936bc65f/A"
+    fields, key, placements, r1, r2 = make_dataset(tmp_path, {"sec_a": 16}, {lab: np.zeros(2)})
+    paths = stage(tmp_path, fields, key, placements, r1, r2)
+    res = SC.run(paths)
+    frozen = {r["reader"]: r for r in rows_of(os.path.join(paths["out"], "V8_freeze.tsv"))}
+    assert frozen["reader_1"]["sha256"] == SC.sha256_file(paths["readers"]["reader_1"]) and frozen["reader_2"]["sha256"] == SC.sha256_file(paths["readers"]["reader_2"])
+    assert {r["reader"] for r in res["freeze"]} == {"reader_1", "reader_2"}
+    paths = stage(tmp_path, fields, key, placements, r1, r2)
+    text = Path(paths["readme"]).read_text().splitlines()
+    Path(paths["readme"]).write_text("\n".join(text[:-1]))
+    with pytest.raises(SystemExit, match="SHA-256 of V8_reader_2"):
+        SC.run(paths)
+    paths = stage(tmp_path, fields, key, placements, r1, r2)
+    os.remove(paths["readers"]["reader_2"])
+    with pytest.raises(SystemExit, match="missing"):
+        SC.run(paths)
+    paths = stage(tmp_path, fields, key, placements, r1, r2)
+    Path(paths["readme"]).write_text(Path(paths["readme"]).read_text() + f"\n| V8_reader_1.tsv | {'0' * 64} |\n")
+    with pytest.raises(SystemExit, match="two different"):
+        SC.run(paths)
+
+
+def test_a_reader_file_changed_while_scoring_is_refused(tmp_path, monkeypatch):
+    lab = "tissuetie/c936bc65f/A"
+    fields, key, placements, r1, r2 = make_dataset(tmp_path, {"sec_a": 16}, {lab: np.zeros(2)})
+    paths = stage(tmp_path, fields, key, placements, r1, r2)
+    original = SC.score_fields
+
+    def tamper(*a, **k):
+        Path(paths["readers"]["reader_2"]).write_text(Path(paths["readers"]["reader_2"]).read_text() + "\n")
+        return original(*a, **k)
+
+    monkeypatch.setattr(SC, "score_fields", tamper)
+    with pytest.raises(SystemExit, match="changed while"):
+        SC.run(paths)
+    assert not os.path.exists(os.path.join(paths["out"], "V8_sections.tsv"))
+
+
+def test_the_readme_with_the_hashes_must_be_committed(tmp_path):
+    import subprocess
+    lab = "tissuetie/c936bc65f/A"
+    fields, key, placements, r1, r2 = make_dataset(tmp_path, {"sec_a": 16}, {lab: np.zeros(2)})
+    paths = stage(tmp_path, fields, key, placements, r1, r2)
+    git = lambda *a: subprocess.run(["git", "-C", str(tmp_path), "-c", "user.name=t", "-c", "user.email=t@example.org", *a], check=True, capture_output=True)
+    git("init")
+    with pytest.raises(SystemExit, match="not committed"):
+        SC.run(paths)
+    git("add", "README.md")
+    git("commit", "-m", "hashes")
+    res = SC.run(paths)
+    assert res["freeze"][0]["readme_commit"] != ""
+    Path(paths["readme"]).write_text(Path(paths["readme"]).read_text() + "\n")
+    with pytest.raises(SystemExit, match="not committed"):
+        SC.run(paths)
+
+
+def run_folder(root, name, matrix_um=None, mapped_aux=None, mapped=None, base=None, n=400):
+    rdir = Path(root) / name
+    rdir.mkdir(parents=True)
+    rng = np.random.default_rng(5)
+    layer = rng.uniform(0, 2000, (n, 2))
+    res = {"status": "ok", "matrix_um": None if matrix_um is None else np.asarray(matrix_um, float).tolist()}
+    json.dump(res, open(rdir / "result.json", "w"))
+    json.dump({"base_um": None if base is None else np.asarray(base, float).tolist()}, open(rdir / "inputs_run.json", "w"))
+    np.save(rdir / "layer_raw.npy", layer)
+    if mapped_aux is not None:
+        np.save(rdir / "mapped_aux.npy", mapped_aux(layer))
+    if mapped is not None:
+        np.save(rdir / "mapped.npy", mapped(layer))
+    return str(rdir), res, layer
+
+
+AFF = np.array([[1.0, 0.02, 30.0], [-0.02, 1.0, -12.0]])
+AFF2 = np.array([[0.999, 0.0, 5.0], [0.0, 0.999, 7.0]])
+
+
+def apply_aff(M, xy):
+    return xy @ M[:, :2].T + M[:, 2]
+
+
+def test_v7_affine_is_derived_as_v7_did(tmp_path):
+    rdir, res, layer = run_folder(tmp_path, "a", matrix_um=np.vstack([AFF, [0, 0, 1]]))
+    d = A.derive(rdir, res, json.load(open(rdir + "/inputs_run.json")), layer, "A")
+    assert d["matrix_source"] == "matrix_um" and np.allclose(d["matrix"], AFF)
+    base = np.vstack([AFF2, [0, 0, 1]])
+    rdir, res, layer = run_folder(tmp_path, "b", matrix_um=np.vstack([AFF, [0, 0, 1]]), base=base)
+    d = A.derive(rdir, res, json.load(open(rdir + "/inputs_run.json")), layer, "B")
+    assert d["matrix_source"] == "matrix_um composed with the start-B base" and np.allclose(d["matrix"], (np.vstack([AFF, [0, 0, 1]]) @ base)[:2])
+    rdir, res, layer = run_folder(tmp_path, "c", matrix_um=[[1, 0, 0], [0, 1, 0], [1e-6, 0, 1]])
+    d = A.derive(rdir, res, json.load(open(rdir + "/inputs_run.json")), layer, "A")
+    assert d["matrix"] is None and "homography" in d["reason"] and A.status_of(d) == "excluded_projective"
+    curved = lambda L: apply_aff(AFF, L) + np.c_[3.0 * np.sin(L[:, 1] / 150.0), np.zeros(len(L))]
+    rdir, res, layer = run_folder(tmp_path, "d", mapped_aux=lambda L: apply_aff(AFF, L), mapped=curved)
+    d = A.derive(rdir, res, json.load(open(rdir + "/inputs_run.json")), layer, "A")
+    assert d["matrix_source"] == "affine fitted to mapped_aux.npy: the tool's global affine stage" and np.allclose(d["matrix"], AFF, atol=1e-6)
+    rdir, res, layer = run_folder(tmp_path, "e", mapped=curved)
+    d = A.derive(rdir, res, json.load(open(rdir + "/inputs_run.json")), layer, "A")
+    assert d["matrix"] is None and "not an affine map" in d["reason"] and A.status_of(d) == "excluded_non_affine"
+    rdir, res, layer = run_folder(tmp_path, "f")
+    d = A.derive(rdir, res, json.load(open(rdir + "/inputs_run.json")), layer, "A")
+    assert d["matrix"] is None and A.status_of(d) == "excluded_no_matrix"
+
+
+def test_extract_records_which_mapping_the_comparator_scorer_would_use_beside_the_v7_affine(tmp_path):
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "benchmarks" / "comparators" / "common"))
+    S = importlib.import_module("indep_score")
+    work = tmp_path / "work"
+    sec_id = "sec_a"
+    curved = lambda L: apply_aff(AFF, L) + np.c_[4.0 * np.sin(L[:, 1] / 150.0), np.zeros(len(L))]
+    cells = {"valis/default/A": dict(mapped_aux=lambda L: apply_aff(AFF, L), mapped=curved), "cv_sift/default/A": dict(matrix_um=np.vstack([AFF, [0, 0, 1]])),
+             "pharaoh/default/A": dict(matrix_um=[[1, 0, 0], [0, 1, 0], [1e-6, 0, 1]])}
+    layers = {}
+    for lab, kw in cells.items():
+        tool, setting, start = lab.split("/")
+        d = work / "runs" / "v6x" / tool / setting / start / "none"
+        rdir, res, layer = run_folder(d, sec_id, **kw)
+        layers[lab] = layer
+    nuclei = np.random.default_rng(1).uniform(0, 2000, (300, 2))
+    wmap = [{"x": i, "y": j, "state": "measured", "set": "fit"} for i in range(4) for j in range(4)]
+    sec = {"section": sec_id, "centroids": nuclei, "vendor": vendor_matrix(), "he_um": HE_UM, "M_A": AFF, "window_map": wmap}
+    rows = {r["label"]: r for r in X.mappings_for(sec, S, str(work))}
+    v = rows["valis/default/A"]
+    assert v["scored_stage"] == "final_mapping_sampled" and v["v7_status"] == "expressible" and v["v7_matrix_source"] == "affine fitted to mapped_aux.npy: the tool's global affine stage"
+    assert np.allclose([float(v[c]) for c in A.AFFINE_COLUMNS], AFF.ravel(), atol=1e-6)
+    assert float(v["scored_vs_v7_p90_um"]) > 1.0
+    c = rows["cv_sift/default/A"]
+    assert c["scored_stage"] == "matrix_um" and c["v7_status"] == "expressible" and float(c["scored_vs_v7_max_um"]) < 1e-6
+    p = rows["pharaoh/default/A"]
+    assert p["scored_stage"] == "matrix_um_homography" and p["v7_status"] == "excluded_projective" and p["a11"] == ""
+    e = rows["explorer"]
+    assert e["scored_stage"] == "vendor_matrix" and e["v7_matrix_source"] == A.EXPLORER_SOURCE and float(e["a11"]) == pytest.approx(explorer_affine()[0, 0])
+    t = rows[f"tissuetie/{F.WHEEL}/A+translate5"]
+    assert t["v7_status"] == "not_a_v7_cell" and t["scored_stage"] == "control_on_stored_affine"

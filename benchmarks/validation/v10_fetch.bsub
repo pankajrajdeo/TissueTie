@@ -1,0 +1,31 @@
+#!/bin/bash
+#BSUB -J ttfetch_v10
+#BSUB -o <work>/validation/V10/logs/ttfetch_v10.%J.out
+#BSUB -e <work>/validation/V10/logs/ttfetch_v10.%J.err
+#BSUB -q normal
+#BSUB -n 1
+#BSUB -M 2000
+#BSUB -R "rusage[mem=2000]"
+#BSUB -W 2:00
+unset http_proxy https_proxy HTTP_PROXY HTTPS_PROXY ALL_PROXY all_proxy
+umask 007
+export LC_ALL=C
+R='<benchmark_archive>/heldout/sets'
+OUT=<work>/validation/V10/fetch_v10.tsv
+printf 'section\tfile\tbytes\tsha256\turl\n' > "$OUT"
+while read S U; do
+  [ -z "$S" ] && continue
+  F="$R/$S/cell_feature_matrix.h5"
+  curl -fsSL --retry 5 --retry-delay 20 -o "$F.part" "$U" && mv "$F.part" "$F" || { echo "failed $S" >&2; rm -f "$F.part"; continue; }
+  printf '%s\t%s\t%s\t%s\t%s\n' "$S" "$F" "$(stat -c %s "$F")" "$(sha256sum "$F" | cut -d' ' -f1)" "$U" >> "$OUT"
+done <<'LIST'
+liver_normal https://cf.10xgenomics.com/samples/xenium/1.9.0/Xenium_V1_hLiver_nondiseased_section_FFPE/Xenium_V1_hLiver_nondiseased_section_FFPE_cell_feature_matrix.h5
+kidney_normal https://cf.10xgenomics.com/samples/xenium/1.5.0/Xenium_V1_hKidney_nondiseased_section/Xenium_V1_hKidney_nondiseased_section_cell_feature_matrix.h5
+kidney_prcc https://cf.10xgenomics.com/samples/xenium/1.5.0/Xenium_V1_hKidney_cancer_section/Xenium_V1_hKidney_cancer_section_cell_feature_matrix.h5
+pancreas_cancer_mm https://cf.10xgenomics.com/samples/xenium/2.0.0/Xenium_V1_human_Pancreas_FFPE/Xenium_V1_human_Pancreas_FFPE_cell_feature_matrix.h5
+colon_normal https://cf.10xgenomics.com/samples/xenium/1.6.0/Xenium_V1_hColon_Non_diseased_Base_FFPE/Xenium_V1_hColon_Non_diseased_Base_FFPE_cell_feature_matrix.h5
+colon_cancer https://cf.10xgenomics.com/samples/xenium/1.6.0/Xenium_V1_hColon_Cancer_Add_on_FFPE/Xenium_V1_hColon_Cancer_Add_on_FFPE_cell_feature_matrix.h5
+ovary_io https://cf.10xgenomics.com/samples/xenium/2.0.0/Xenium_V1_Human_Ovarian_Cancer_Addon_FFPE/Xenium_V1_Human_Ovarian_Cancer_Addon_FFPE_cell_feature_matrix.h5
+mouse_brain_5k https://cf.10xgenomics.com/samples/xenium/3.0.0/Xenium_Prime_Mouse_Brain_Coronal_FF/Xenium_Prime_Mouse_Brain_Coronal_FF_cell_feature_matrix.h5
+mouse_femur_edta https://cf.10xgenomics.com/samples/xenium/1.9.0/Xenium_V1_mFemur_EDTA_3daydecal_section/Xenium_V1_mFemur_EDTA_3daydecal_section_cell_feature_matrix.h5
+LIST

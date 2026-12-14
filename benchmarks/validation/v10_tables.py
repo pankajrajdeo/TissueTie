@@ -34,8 +34,8 @@ def wilcoxon_exact(d):
     return float(wilcoxon(d, method="exact" if len(d) <= 50 and not np.any(d == 0) else "auto").pvalue)
 
 
-def main(pulled, dest):
-    folders = sorted(glob.glob(f"{pulled}/out/*/"))
+def main(pulled, dest, out_dir="out", prefix="V10_"):
+    folders = sorted(glob.glob(f"{pulled}/{out_dir}/*/"))
     status, runs, genes = [], [], []
     for f in folders:
         sid = os.path.basename(f.rstrip("/"))
@@ -47,17 +47,17 @@ def main(pulled, dest):
         if st["status"] == "ok":
             runs += read_tsv(f + "runs.tsv")
             genes += read_tsv(f + "per_gene.tsv")
-    write_tsv(f"{dest}/V10_sections.tsv", status, ["section", "status", "reason", "cells_with_counts_pool", "cells_sampled", "conditions_run", "conditions_not_run", "he_um_per_px", "wall_s", "weights_sha256"])
+    write_tsv(f"{dest}/{prefix}sections.tsv", status, ["section", "status", "reason", "cells_with_counts_pool", "cells_sampled", "conditions_run", "conditions_not_run", "he_um_per_px", "wall_s", "weights_sha256"])
     hdr = list(runs[0].keys())
-    with open(f"{dest}/V10_runs.tsv", "w") as f:
+    with open(f"{dest}/{prefix}runs.tsv", "w") as f:
         f.write("\t".join(hdr) + "\n")
         for r in runs:
             f.write("\t".join(r[h] for h in hdr) + "\n")
-    with open(f"{dest}/V10_per_gene.tsv", "w") as f:
+    with open(f"{dest}/{prefix}per_gene.tsv", "w") as f:
         f.write("\t".join(genes[0].keys()) + "\n")
         for r in genes:
             f.write("\t".join(r.values()) + "\n")
-    with open(f"{dest}/V10_targets.tsv", "w") as o:
+    with open(f"{dest}/{prefix}targets.tsv", "w") as o:
         first = True
         for f in folders:
             p = f + "targets.tsv"
@@ -65,7 +65,7 @@ def main(pulled, dest):
                 lines = open(p).read().splitlines()
                 o.write(("\n".join(lines) if first else "\n".join(lines[1:])) + "\n")
                 first = False
-    for name, out in (("cells.tsv.gz", "V10_cells.tsv.gz"), ("crop_flags.tsv.gz", "V10_crop_flags.tsv.gz")):
+    for name, out in (("cells.tsv.gz", f"{prefix}cells.tsv.gz"), ("crop_flags.tsv.gz", f"{prefix}crop_flags.tsv.gz")):
         with gzip.open(f"{dest}/{out}", "wt") as o:
             first = True
             for f in folders:
@@ -103,9 +103,9 @@ def main(pulled, dest):
             out.append(row)
     hdr = ["scale", "condition", "shift_um", "n_sections", "mean_r_over_sections", "median_padded_share", "max_padded_share", "n_paired_with_vendor", "diff_vs_vendor_median", "diff_vs_vendor_min", "diff_vs_vendor_max",
            "sections_lower_than_vendor", "wilcoxon_exact_p", "diff_vs_shift0_median", "diff_vs_shift0_min", "diff_vs_shift0_max", "sections_lower_than_shift0", "wilcoxon_exact_p_vs_shift0"]
-    write_tsv(f"{dest}/V10_summary.tsv", out, hdr)
+    write_tsv(f"{dest}/{prefix}summary.tsv", out, hdr)
     print(f"{len(secs)} sections with results, {len(status)} sections listed")
 
 
 if __name__ == "__main__":
-    main(sys.argv[1], sys.argv[2])
+    main(*sys.argv[1:5])

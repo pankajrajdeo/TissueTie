@@ -1,0 +1,15 @@
+#!/bin/bash
+#BSUB -J ttval_v8_mappings
+#BSUB -o <work>/validation/V8/logs/mappings.%J.out
+#BSUB -e <work>/validation/V8/logs/mappings.%J.err
+#BSUB -q normal
+#BSUB -n 2
+#BSUB -M 12000
+#BSUB -R "rusage[mem=12000] span[hosts=1]"
+#BSUB -W 1:00
+. <work>/comparators/code/env/common.sh
+. $TT/venvs/cmp_seg/bin/activate
+export OMP_NUM_THREADS=2 OPENBLAS_NUM_THREADS=2 MKL_NUM_THREADS=2
+V8=$TT/validation/V8
+cd $V8/code
+python v8_extract.py --mappings_only --out $V8/out_mappings

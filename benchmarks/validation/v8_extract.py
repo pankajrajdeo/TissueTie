@@ -10,6 +10,7 @@ import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+import v8_affine as A
 import v8_fields as F
 import v8_geom as G
 
@@ -22,6 +23,7 @@ AFFINE_COLUMNS = ["a11", "a12", "tx", "a21", "a22", "ty"]
 KEY_COLUMNS = (["field_id", "section", "dapi_w_px", "he_w_px", "px_um", "he_um_per_px"] + [f"dapi_{c}" for c in AFFINE_COLUMNS] + [f"he_{c}" for c in AFFINE_COLUMNS]
                + ["offset_x_um", "offset_y_um", "ring_x_px", "ring_y_px", "ring_r_px", "dapi_lo", "dapi_hi", "centre_ratio"])
 PLACEMENT_COLUMNS = ["field_id", "label", "tool", "setting", "start", "mapping", "px_um", "py_um", "j11", "j12", "j21", "j22", "fit_max_um"]
+MAPPING_COLUMNS = A.MAPPING_COLUMNS
 CONTROL_COLUMNS = ["section", "control", "added_p90_um", "centre_x_um", "centre_y_um", "r90_um", "angle_deg", "n_windows"]
 
 
@@ -109,6 +111,50 @@ def controls_of(section, M_A, window_map):
     return {k: v[0] for k, v in out.items()}, rows
 
 
+def tool_cells(section, work=F.WORK):
+    for res in sorted(glob.glob(f"{work}/runs/v6x/*/*/*/none/{section}/result.json")):
+        rdir = os.path.dirname(res)
+        parts = rdir.split("/")
+        yield rdir, parts[-5], parts[-4], parts[-3]
+
+
+def mappings_for(sec, S, work=F.WORK):
+    nuclei = sec["centroids"]
+    rows = []
+    explorer = G.explorer_layer_um_to_image_um(sec["vendor"], sec["he_um"])
+
+    def row(label, tool, setting, start, stage, status, **kw):
+        r = {"section": sec["section"], "label": label, "tool": tool, "setting": setting, "start": start, "scored_stage": stage, "v7_status": status}
+        r.update(A.affine_values(kw.pop("matrix", None)))
+        r.update(kw)
+        return r
+
+    rows.append(row("explorer", "explorer", "", "", "vendor_matrix", A.EXPRESSIBLE, matrix=explorer, v7_matrix_source=A.EXPLORER_SOURCE))
+    controls, _ = controls_of(sec["section"], sec["M_A"], sec["window_map"])
+    for name in controls:
+        rows.append(row(f"tissuetie/{F.WHEEL}/A+{name}", "tissuetie", F.WHEEL, f"A+{name}", "control_on_stored_affine", A.NOT_A_V7_CELL))
+    for rdir, tool, setting, start in tool_cells(sec["section"], work):
+        T, how, _ = S.tool_transform(rdir, tool, len(nuclei))
+        if T is None:
+            continue
+        label = f"{tool}/{setting}/{start}"
+        stage = A.stage_of(how)
+        if tool == "tissuetie":
+            rows.append(row(label, tool, setting, start, stage, A.NOT_A_V7_CELL))
+            continue
+        try:
+            d = A.cell_affine(rdir, start)
+        except Exception as exc:
+            d = {"matrix": None, "projective_term": None, "affine_fit_max_um": None, "matrix_source": None, "reason": f"{type(exc).__name__}: {str(exc)[:200]}"}
+        r = row(label, tool, setting, start, stage, A.status_of(d), matrix=d["matrix"], v7_reason=d["reason"] or "", v7_matrix_source=d["matrix_source"] or "",
+                v7_projective_term="" if d["projective_term"] is None else repr(d["projective_term"]), v7_affine_fit_max_um="" if d["affine_fit_max_um"] is None else repr(d["affine_fit_max_um"]))
+        if d["matrix"] is not None and not isinstance(T, S.ToolApplied):
+            diff = np.hypot(*(np.asarray(T(nuclei), float) - A.apply(d["matrix"], nuclei)).T)
+            r["scored_vs_v7_p90_um"], r["scored_vs_v7_max_um"] = round(float(np.percentile(diff, 90)), 4), round(float(diff.max()), 4)
+        rows.append(r)
+    return rows
+
+
 def placements_for(sec, S, fields):
     nuclei = sec["centroids"]
     out = []
@@ -120,10 +166,7 @@ def placements_for(sec, S, fields):
         P = (C @ M3)[:2]
         methods.append((f"tissuetie/{F.WHEEL}/A+{name}", "tissuetie", F.WHEEL, f"A+{name}", "control", lambda c, r, P=P: affine_placement(P, c)))
     skipped = []
-    for res in sorted(glob.glob(f"{F.WORK}/runs/v6x/*/*/*/none/{sec['section']}/result.json")):
-        rdir = os.path.dirname(res)
-        parts = rdir.split("/")
-        tool, setting, start = parts[-5], parts[-4], parts[-3]
+    for rdir, tool, setting, start in tool_cells(sec["section"]):
         T, how, mapping = S.tool_transform(rdir, tool, len(nuclei))
         if T is None:
             skipped.append((f"{tool}/{setting}/{start}", how))
@@ -183,17 +226,28 @@ def read_tsv(path):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--fields", required=True)
+    ap.add_argument("--fields")
     ap.add_argument("--out", required=True)
     ap.add_argument("--sections", nargs="*")
+    ap.add_argument("--mappings_only", action="store_true")
     a = ap.parse_args()
     sys.path.insert(0, F.CODE)
     import indep_score as S
+    if a.mappings_only:
+        os.makedirs(a.out, exist_ok=True)
+        rows = []
+        for section in a.sections or F.SECTIONS:
+            rows += mappings_for(F.load_section(section), S)
+            print(section, "mapping rows", len(rows), flush=True)
+        F.write_tsv(f"{a.out}/V8_mappings.tsv", MAPPING_COLUMNS, rows)
+        return
+    if not a.fields:
+        ap.error("--fields is required unless --mappings_only")
     os.makedirs(f"{a.out}/crops", exist_ok=True)
     fields = read_tsv(f"{a.fields}/V8_fields.tsv")
     privates = {r["field_id"]: r for r in read_tsv(f"{a.fields}/V8_fields_private.tsv")}
     order = [s for s in dict.fromkeys(f["section"] for f in fields) if not a.sections or s in a.sections]
-    keys, public, placements, controls, notes = [], [], [], [], []
+    keys, public, placements, controls, notes, mappings = [], [], [], [], [], []
     for section in order:
         sec = F.load_section(section)
         mine = [f for f in fields if f["section"] == section]
@@ -202,6 +256,7 @@ def main():
         public += p
         if section != F.PRACTICE_SECTION:
             pl, cr, skipped = placements_for(sec, S, mine)
+            mappings += mappings_for(sec, S)
             placements += pl
             controls += cr
             notes += [(section, label, how) for label, how in skipped]
@@ -209,6 +264,7 @@ def main():
         print(section, "fields", len(mine), "centre_ratio_median", round(float(np.median(ratios)), 3), "min", round(min(ratios), 3), flush=True)
     F.write_tsv(f"{a.out}/V8_key.tsv", KEY_COLUMNS, keys)
     F.write_tsv(f"{a.out}/V8_placements.tsv", PLACEMENT_COLUMNS, placements)
+    F.write_tsv(f"{a.out}/V8_mappings.tsv", MAPPING_COLUMNS, mappings)
     F.write_tsv(f"{a.out}/V8_controls.tsv", CONTROL_COLUMNS, controls)
     F.write_tsv(f"{a.out}/V8_placements_skipped.tsv", ["section", "label", "reason"], [dict(zip(("section", "label", "reason"), n)) for n in notes])
     json.dump(public, open(f"{a.out}/V8_public_fields.json", "w"))

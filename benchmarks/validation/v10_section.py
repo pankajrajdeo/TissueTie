@@ -27,7 +27,7 @@ SCALES = {"tile": 112.0, "cell": 56.0}
 SCALE_NAMES = list(SCALES)
 OUT_PX = 224
 NGENES = 50
-ALPHAS = [1.0, 10.0, 100.0, 1000.0, 10000.0]
+ALPHAS = [1.0, 10.0, 100.0, 1000.0, 10000.0, 100000.0, 1000000.0]
 OUTER, INNER, BLOCK_UM = 5, 4, 500.0
 AFFINE_TOLERANCE_UM = 0.5
 PROJECTIVE_TOLERANCE = 1e-12
@@ -140,24 +140,29 @@ def expression_member(sid, table):
     return None
 
 
-def load_targets(sid, zip_path, work):
+def load_targets(sid, zip_path, work, held=HELD):
     import h5py
     import pandas as pd
     import scipy.sparse as sp
 
-    cells = pd.read_parquet(f"{HELD}/{sid}/cells.parquet", columns=["cell_id", "x_centroid", "y_centroid"])
+    cells = pd.read_parquet(f"{held}/{sid}/cells.parquet", columns=["cell_id", "x_centroid", "y_centroid"])
     cells["cell_id"] = cells["cell_id"].map(lambda v: v.decode() if isinstance(v, bytes) else str(v))
     os.makedirs(work, exist_ok=True)
-    with zipfile.ZipFile(zip_path) as z:
-        z.extract("cell_feature_matrix.h5", work)
-    f = f"{work}/cell_feature_matrix.h5"
+    loose = zip_path.endswith(".h5")
+    if loose:
+        f = zip_path
+    else:
+        with zipfile.ZipFile(zip_path) as z:
+            z.extract("cell_feature_matrix.h5", work)
+        f = f"{work}/cell_feature_matrix.h5"
     with h5py.File(f, "r") as h:
         m = h["matrix"]
         barcodes = m["barcodes"][:].astype(str)
         X = sp.csc_matrix((m["data"][:], m["indices"][:], m["indptr"][:]), shape=tuple(m["shape"][:]))
         names = m["features/name"][:].astype(str)
         ftype = m["features/feature_type"][:].astype(str)
-    os.remove(f)
+    if not loose:
+        os.remove(f)
     gene = np.flatnonzero(ftype == "Gene Expression")
     X = X[gene].tocsc()
     names = names[gene]
