@@ -1,0 +1,16 @@
+cv_sift default 0:30 4 A
+cv_sift default 0:30 4 B
+palom default 1:00 4 A
+palom recommended 1:00 4 A
+palom readme4000 1:00 4 A
+wsireg default 2:00 4 A
+wsireg recommended 2:00 4 A
+pharaoh default 2:00 4 A
+valis default 2:00 2 A
+valis recommended 2:00 2 A
+elastix default 3:00 4 A
+elastix recommended 3:00 4 A
+accredit default 3:00 4 A
+histoalign default 0:30 4 A
+histology_align memfit 3:00 4 A
+vendor default 0:30 4 A

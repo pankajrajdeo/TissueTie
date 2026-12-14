@@ -1,0 +1,17 @@
+#!/bin/bash
+#BSUB -J ttfetch_hd_final
+#BSUB -o <work>/logs/ttfetch_hd_final.%J.out
+#BSUB -e <work>/logs/ttfetch_hd_final.%J.err
+#BSUB -q normal
+#BSUB -n 1
+#BSUB -M 8000
+#BSUB -R "rusage[mem=8000]"
+#BSUB -W 4:00
+unset http_proxy https_proxy HTTP_PROXY HTTPS_PROXY ALL_PROXY all_proxy
+umask 007
+export LC_ALL=C PYTHONNOUSERSITE=1
+R='<benchmark_archive>'
+PYD=<work>/LungChat/venvs/pt1_data/bin/python
+"$PYD" -I "$R/code/fetch_tar.py" --archives "$R/code/hd_bins_archives.tsv" --dest "$R" --collect --manifest-out "$R/code/manifest_hd_bins.tsv" --merge-into "$R/code/manifest.tsv"
+"$PYD" -I "$R/code/integrity.py" --dest "$R"
+"$PYD" -I "$R/code/fetch.py" --manifest "$R/code/manifest.tsv" --dest "$R" --report

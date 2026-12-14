@@ -1,0 +1,12 @@
+liver_normal v6x yes
+kidney_normal v6x yes
+kidney_prcc v6x yes
+pancreas_cancer_mm v6x yes
+lung_cancer_mm v6x yes
+colon_normal v6x yes
+colon_cancer v6x no
+lung_nsclc_io v6x yes
+ovary_io v6x yes
+lung_5k v6x yes
+mouse_brain_5k v6x yes
+mouse_femur_edta v6x no

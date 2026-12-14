@@ -1,0 +1,15 @@
+#!/bin/bash
+#BSUB -J ttval_v8_extract
+#BSUB -o <work>/validation/V8/logs/extract.%J.out
+#BSUB -e <work>/validation/V8/logs/extract.%J.err
+#BSUB -q normal
+#BSUB -n 4
+#BSUB -M 24000
+#BSUB -R "rusage[mem=24000] span[hosts=1]"
+#BSUB -W 3:00
+. <work>/comparators/code/env/common.sh
+. $TT/venvs/cmp_seg/bin/activate
+export OMP_NUM_THREADS=4 OPENBLAS_NUM_THREADS=4 MKL_NUM_THREADS=4
+V8=$TT/validation/V8
+cd $V8/code
+python v8_fields.py --out $V8/out && python v8_extract.py --fields $V8/out --out $V8/out

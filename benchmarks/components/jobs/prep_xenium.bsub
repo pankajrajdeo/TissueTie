@@ -1,0 +1,15 @@
+#!/bin/bash
+#BSUB -J "tt_models_prep_xen[1-13]%4"
+#BSUB -o <work>/logs/prep_xen.%J.%I.out
+#BSUB -e <work>/logs/prep_xen.%J.%I.err
+#BSUB -q normal
+#BSUB -n 2
+#BSUB -M 24000
+#BSUB -R "rusage[mem=24000]"
+#BSUB -W 3:00
+. <work>/env/activate_torch.sh
+cd <work>/code/benchmarks/components
+python prep_xenium.py $(python -c "
+import os, sections as S
+t=[x for x in S.tasks() if S.kind(x[0])=='xenium'][int(os.environ['LSB_JOBINDEX'])-1]
+print(t[0], t[1])")

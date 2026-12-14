@@ -1,0 +1,9 @@
+crop70
+flip
+offset10pct
+rot180
+rot30
+rot5
+rot90
+scale1.1
+warp

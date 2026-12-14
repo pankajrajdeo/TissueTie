@@ -1,0 +1,69 @@
+{
+  "home": "/home/demo",
+  "dirs": {
+    "/": [
+      { "name": "home", "kind": "dir", "size": null, "role": null }
+    ],
+    "/home": [
+      { "name": "demo", "kind": "dir", "size": null, "role": null }
+    ],
+    "/home/demo": [
+      { "name": "images", "kind": "dir", "size": null, "role": null },
+      { "name": "projects", "kind": "dir", "size": null, "role": null },
+      { "name": "sections", "kind": "dir", "size": null, "role": null },
+      { "name": "xenium_run3", "kind": "dir", "size": null, "role": null },
+      { "name": "notes.txt", "kind": "file", "size": 1204, "role": "other" }
+    ],
+    "/home/demo/images": [
+      { "name": "lung_a_he.tif", "kind": "file", "size": 482344960, "role": "tissue_image" },
+      { "name": "lung_b_he.tif", "kind": "file", "size": 391217152, "role": "tissue_image" },
+      { "name": "lung_c_he.svs", "kind": "file", "size": 266338304, "role": "tissue_image" },
+      { "name": "lung_d_preview.png", "kind": "file", "size": 5431296, "role": "tissue_image" }
+    ],
+    "/home/demo/projects": [
+      { "name": "listed-practice", "kind": "dir", "size": null, "role": null },
+      { "name": "synthetic-practice", "kind": "dir", "size": null, "role": null }
+    ],
+    "/home/demo/projects/listed-practice": [
+      { "name": "tissuetie.toml", "kind": "file", "size": 212, "role": "other" }
+    ],
+    "/home/demo/projects/synthetic-practice": [
+      { "name": "tissuetie.toml", "kind": "file", "size": 96, "role": "other" }
+    ],
+    "/home/demo/sections": [
+      { "name": "visium_run1", "kind": "dir", "size": null, "role": null },
+      { "name": "visium_hd_run2", "kind": "dir", "size": null, "role": null }
+    ],
+    "/home/demo/sections/visium_run1": [
+      { "name": "spatial", "kind": "dir", "size": null, "role": null },
+      { "name": "filtered_feature_bc_matrix.h5", "kind": "file", "size": 61865984, "role": "counts" }
+    ],
+    "/home/demo/sections/visium_run1/spatial": [
+      { "name": "tissue_positions.csv", "kind": "file", "size": 297984, "role": "positions" },
+      { "name": "scalefactors_json.json", "kind": "file", "size": 148, "role": "scale_factors" },
+      { "name": "tissue_hires_image.png", "kind": "file", "size": 9437184, "role": "reference_image" },
+      { "name": "tissue_lowres_image.png", "kind": "file", "size": 1048576, "role": "reference_image" }
+    ],
+    "/home/demo/sections/visium_hd_run2": [
+      { "name": "binned_outputs", "kind": "dir", "size": null, "role": null },
+      { "name": "slide_microscope_image.tif", "kind": "file", "size": 612368384, "role": "tissue_image" }
+    ],
+    "/home/demo/sections/visium_hd_run2/binned_outputs": [
+      { "name": "square_002um", "kind": "dir", "size": null, "role": "counts" },
+      { "name": "square_008um", "kind": "dir", "size": null, "role": "counts" }
+    ],
+    "/home/demo/sections/visium_hd_run2/binned_outputs/square_002um": [
+      { "name": "filtered_feature_bc_matrix.h5", "kind": "file", "size": 1288490188, "role": "counts" }
+    ],
+    "/home/demo/sections/visium_hd_run2/binned_outputs/square_008um": [
+      { "name": "filtered_feature_bc_matrix.h5", "kind": "file", "size": 402653184, "role": "counts" }
+    ],
+    "/home/demo/xenium_run3": [
+      { "name": "experiment.xenium", "kind": "file", "size": 2048, "role": "other" },
+      { "name": "cells.parquet", "kind": "file", "size": 41943040, "role": "cells" },
+      { "name": "cells.csv.gz", "kind": "file", "size": 33554432, "role": "cells" },
+      { "name": "run3_imagealignment.csv", "kind": "file", "size": 112, "role": "alignment_file" },
+      { "name": "morphology_focus.ome.tif", "kind": "file", "size": 905969664, "role": "tissue_image" }
+    ]
+  }
+}

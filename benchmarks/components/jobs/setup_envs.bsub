@@ -1,0 +1,11 @@
+#!/bin/bash
+#BSUB -J tt_models_setup_envs
+#BSUB -o <work>/logs/setup_envs.%J.out
+#BSUB -e <work>/logs/setup_envs.%J.err
+#BSUB -q normal
+#BSUB -n 2
+#BSUB -M 16000
+#BSUB -R "rusage[mem=16000]"
+#BSUB -W 3:00
+bash <work>/env/setup_envs.sh
+echo exit $?

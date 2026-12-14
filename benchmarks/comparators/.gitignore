@@ -1,0 +1,16 @@
+dev/crc_P1_seg_raw.npz
+dev/indep/
+dev/pulled/
+dev/out/
+dev/i3/
+dev/*.tgz
+dev/*.log
+!dev/indep_crc_P1_nuclei.npz
+dev/indepc/
+dev/rescore/
+dev/indepci/
+
+jobs_final_*/
+dev/indepf/
+dev/hdsum/
+dev/out_final/

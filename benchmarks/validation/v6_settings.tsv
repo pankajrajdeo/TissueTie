@@ -1,0 +1,11 @@
+tool	tool_id	setting	wall_limit_hours	array_parallelism	source_lines	selection
+TissueTie	tissuetie	c936bc65f	4:00	4	T10_all_tools_real_sections.tsv line 58 (xen1 A TissueTie released 14 of 14) and line 7 (set1 A 2 of 2); the frozen wheel 936bc65f has one setting	the frozen release
+histoalign	histoalign	default	0:30	4	T10_all_tools_real_sections.tsv line 59 (xen1 A default 14 of 14, median 0.84) and line 8 (set1 A 2 of 2); the only setting run	only setting
+histology_align	histology_align	memfit	3:00	4	T10_all_tools_real_sections.tsv line 61 (xen1 A memfit 14 of 14, median 1.75) and line 11 (set1 A 2 of 2) against line 60 (commonfit 14 of 14, median 1.97) and line 9 (2 of 2)	tie at 16 of 16; lower median p90 (1.75 against 1.97)
+VALIS	valis	default	2:00	2	T10_all_tools_real_sections.tsv line 62 (xen1 A default 6 of 14) and line 13 (set1 A 1 of 2) against lines 63 and 14 (recommended 2 of 14, 0 of 2)	most sections within 5 um (7 against 2)
+wsireg	wsireg	default	2:00	4	T10_all_tools_real_sections.tsv line 64 (xen1 A default 0 of 14, median 6218) and line 15 against line 65 (recommended 0 of 14, median 6344) and line 16	tie at 0; lower median p90 (6218 against 6344)
+palom	palom	default	1:00	4	T10_all_tools_real_sections.tsv line 66 (xen1 A default 11 of 14, median 3.49) and line 17 against line 67 (readme4000 11 of 14, median 3.78) and line 68 (recommended 2 of 14)	tie at 11; lower median p90 (3.49 against 3.78)
+PHARAOH	pharaoh	default	2:00	4	T10_all_tools_real_sections.tsv line 69 (xen1 A default 11 of 14) and line 20 (set1 A 2 of 2); the only setting run	only setting
+ACCREDIT	accredit	native	3:00	4	T10_all_tools_real_sections.tsv line 71 (xen1 A native 11 of 14) and line 22 (set1 A 0 of 2) against line 70 (default 10 of 14) and line 21 (0 of 2)	most sections within 5 um (11 against 10)
+SIFT + RANSAC (OpenCV)	cv_sift	default	0:30	4	T10_all_tools_real_sections.tsv line 72 (xen1 A default 12 of 14) and line 23 (set1 A 2 of 2); the only setting run	only setting
+elastix	elastix	recommended	3:00	4	T10_all_tools_real_sections.tsv line 74 (xen1 A recommended 0 of 14, median 6547) and line 25 against line 73 (default 0 of 14, median 8103) and line 24	tie at 0; lower median p90 (6547 against 8103)

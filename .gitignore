@@ -1,0 +1,62 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.hypothesis/
+.tox/
+.nox/
+.coverage
+.coverage.*
+htmlcov/
+.ipynb_checkpoints/
+
+# Environments and secrets
+.venv/
+venv/
+.env
+.env.*
+*.local
+
+# Editors and operating system
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+
+# Build output
+build/
+dist/
+*.egg-info/
+node_modules/
+*.tsbuildinfo
+src/tissuetie/serve/static/
+dist_release/
+web/screenshots/
+
+# Data that must never be committed
+*.tif
+*.tiff
+*.svs
+*.ndpi
+*.zarr/
+*.parquet
+*.h5ad
+*.h5
+*.npy
+*.npz
+*.zip
+*.tar
+*.tar.gz
+
+# Generated or local-only folders and files
+scratch/
+local_data/
+*.log
+.project.json.lock
+.revision.json.lock

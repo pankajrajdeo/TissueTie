@@ -1,0 +1,10 @@
+#!/bin/bash
+#BSUB -J tt_models_setup_pharaoh_env
+#BSUB -o <work>/logs/setup_pharaoh_env.%J.out
+#BSUB -e <work>/logs/setup_pharaoh_env.%J.err
+#BSUB -q normal
+#BSUB -n 2
+#BSUB -M 8000
+#BSUB -R "rusage[mem=8000]"
+#BSUB -W 0:40
+bash <work>/code/benchmarks/components/env/setup_pharaoh_env.sh

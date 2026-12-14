@@ -1,0 +1,15 @@
+#!/bin/bash
+#BSUB -J "tt_models_prep_vis[1-6]"
+#BSUB -o <work>/logs/prep_vis.%J.%I.out
+#BSUB -e <work>/logs/prep_vis.%J.%I.err
+#BSUB -q normal
+#BSUB -n 1
+#BSUB -M 8000
+#BSUB -R "rusage[mem=8000]"
+#BSUB -W 1:00
+. <work>/env/activate_torch.sh
+cd <work>/code/benchmarks/components
+python prep_visium.py $(python -c "
+import os, sections as S
+t=[x for x in S.tasks() if S.kind(x[0])=='visium'][int(os.environ['LSB_JOBINDEX'])-1]
+print(t[0], t[1])")

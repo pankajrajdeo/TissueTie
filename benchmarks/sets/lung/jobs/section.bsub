@@ -1,0 +1,14 @@
+#!/bin/bash
+#BSUB -J "__JOB__"
+#BSUB -o <work>/lung_proof/logs/__JOB__.%J.out
+#BSUB -e <work>/lung_proof/logs/__JOB__.%J.err
+#BSUB -q normal
+#BSUB -n 4
+#BSUB -M __MEM__
+#BSUB -R "rusage[mem=__MEM__] span[hosts=1]"
+#BSUB -W __WALL__
+. <work>/env/common.sh
+. <work>/venvs/tt_pkg___COMMIT__/bin/activate
+export TT_COMMIT=__COMMIT__
+cd <work>/lung_proof/code/lung
+python run_section.py "__ROW__" --variant "__VARIANT__" --results-root <work>/lung_proof/results___COMMIT__ __FLAGS__

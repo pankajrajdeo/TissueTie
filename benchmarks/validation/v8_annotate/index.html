@@ -1,0 +1,672 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nucleus matching</title>
+<style>
+:root { --bg:#f4f4f2; --ink:#111; --mute:#555; --line:#bbb; --panel:#1c1c1c; --accent:#0b57d0; --ok:#1b7a2f; --warn:#b3261e; --cross:#39ff14; }
+* { box-sizing:border-box; }
+html, body { margin:0; height:100%; }
+body { font:14px/1.35 -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; color:var(--ink); background:var(--bg); display:flex; flex-direction:column; }
+button { font:inherit; color:var(--ink); background:#fff; border:1px solid #777; border-radius:4px; padding:4px 10px; cursor:pointer; }
+button:hover { background:#e8e8e8; }
+button:focus-visible, input:focus-visible, textarea:focus-visible { outline:3px solid var(--accent); outline-offset:1px; }
+button.on { background:#111; color:#fff; border-color:#111; }
+button.primary { background:var(--accent); color:#fff; border-color:var(--accent); }
+button.primary:hover { background:#0a49ad; }
+button:disabled { color:#999; border-color:#ccc; cursor:default; background:#f4f4f4; }
+#top { display:flex; align-items:center; gap:14px; padding:6px 12px; border-bottom:1px solid var(--line); background:#fff; flex-wrap:wrap; }
+#top h1 { font-size:15px; margin:0; font-weight:600; }
+#where { font-weight:600; }
+#where.practice { color:var(--warn); }
+#count { color:var(--mute); }
+#top .grow { flex:1; }
+#stage { flex:1; min-height:0; display:grid; grid-template-columns:1fr 1fr; gap:8px; padding:8px 12px 4px; }
+.panel { display:flex; flex-direction:column; min-width:0; min-height:0; }
+.bar { display:flex; align-items:center; gap:6px; flex-wrap:wrap; padding:0 0 4px; min-height:32px; }
+.bar .title { font-weight:600; margin-right:auto; }
+.bar label { display:inline-flex; align-items:center; gap:4px; color:var(--mute); font-size:12px; }
+.bar input[type=range] { width:60px; }
+.view { position:relative; flex:1; min-height:120px; background:var(--panel); border:1px solid #000; overflow:hidden; }
+.view canvas { position:absolute; left:0; top:0; width:100%; height:100%; }
+.view canvas.top { touch-action:none; cursor:crosshair; }
+.view canvas.top.pan { cursor:grabbing; }
+#foot { padding:4px 12px 8px; display:flex; flex-direction:column; gap:6px; }
+#foot .row { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+#state { font-weight:600; }
+#state .set { color:var(--ok); }
+#state .unset { color:var(--warn); }
+#note { color:var(--mute); }
+.skip { display:inline-flex; gap:6px; flex-wrap:wrap; }
+.skip button { padding:4px 8px; }
+.sp { flex:1; }
+#hint { color:var(--mute); font-size:12px; }
+.drawer { position:fixed; top:0; right:0; bottom:0; width:min(420px, 100%); background:#fff; border-left:1px solid #777; box-shadow:-4px 0 12px rgba(0,0,0,.18); padding:10px 12px; overflow:auto; display:none; z-index:5; }
+.drawer.open { display:block; }
+.drawer h2 { font-size:15px; margin:0 0 8px; }
+.drawer .close { float:right; }
+#list { display:flex; flex-wrap:wrap; gap:4px; margin-top:8px; }
+#list button { min-width:52px; padding:3px 6px; font-size:12px; }
+#list button.done { background:#dff1e2; border-color:#2e7d32; }
+#list button.skipped { background:#fff2cc; border-color:#b58900; }
+#list button.partial { background:#fde0dd; border-color:#b3261e; }
+#list button.current { outline:3px solid var(--accent); }
+#list button.pr::after { content:" P"; color:var(--warn); }
+textarea { width:100%; font:12px/1.3 ui-monospace, Menlo, Consolas, monospace; }
+.drawer .actions { display:flex; gap:6px; flex-wrap:wrap; margin:6px 0; align-items:center; }
+.drawer p { margin:6px 0; color:var(--mute); font-size:12px; }
+.drawer a.btn { display:inline-block; font:inherit; color:var(--ink); background:#fff; border:1px solid #777; border-radius:4px; padding:4px 10px; text-decoration:none; }
+#msg { min-height:18px; font-size:12px; color:var(--ok); }
+#fatal { padding:20px; font-size:16px; color:var(--warn); display:none; }
+kbd { font:12px ui-monospace, Menlo, Consolas, monospace; background:#fff; border:1px solid #999; border-bottom-width:2px; border-radius:3px; padding:0 4px; }
+table.keys td { padding:2px 8px 2px 0; vertical-align:top; font-size:13px; }
+@media (max-width:900px) { #stage { grid-template-columns:1fr; grid-auto-rows:minmax(0,1fr); } }
+</style>
+</head>
+<body>
+<div id="fatal"></div>
+<div id="top">
+  <h1>Nucleus matching</h1>
+  <span id="reader"></span>
+  <span id="where"></span>
+  <span id="count"></span>
+  <span class="grow"></span>
+  <button id="b-list" title="u: next unfinished">Fields</button>
+  <button id="b-export">Save / export</button>
+  <button id="b-help">Help</button>
+</div>
+<div id="stage">
+  <div class="panel" id="pd">
+    <div class="bar">
+      <span class="title" title="Nuclear stain (DAPI)">DAPI</span>
+      <label>Bright <input id="bri" type="range" min="0.4" max="4" step="0.05" value="1"></label>
+      <label>Contrast <input id="con" type="range" min="0.4" max="4" step="0.05" value="1"></label>
+      <button id="b-ring" class="on" title="r">Ring</button>
+      <button data-z="out" data-p="d" title="-">&minus;</button>
+      <button data-z="in" data-p="d" title="+">+</button>
+      <button data-z="fit" data-p="d" title="f">Fit</button>
+    </div>
+    <div class="view" id="vd"><canvas class="base" id="cd"></canvas><canvas class="top" id="td"></canvas></div>
+  </div>
+  <div class="panel" id="ph">
+    <div class="bar">
+      <span class="title">H&amp;E</span>
+      <button data-z="out" data-p="h" title="-">&minus;</button>
+      <button data-z="in" data-p="h" title="+">+</button>
+      <button data-z="fit" data-p="h" title="f">Fit</button>
+    </div>
+    <div class="view" id="vh"><canvas class="base" id="ch"></canvas><canvas class="top" id="th"></canvas></div>
+  </div>
+</div>
+<div id="foot">
+  <div class="row">
+    <span id="state"></span>
+    <span class="sp"></span>
+    <span id="note"></span>
+  </div>
+  <div class="row">
+    <span class="skip" id="skips"></span>
+    <button id="b-clear" title="c">Clear this field</button>
+    <span class="sp"></span>
+    <button id="b-prev" title="Left arrow or p">&larr; Previous</button>
+    <button id="b-next" class="primary" title="Right arrow or n">Next &rarr;</button>
+  </div>
+  <div id="hint">Click the centre of the ringed nucleus on the left, then the same nucleus on the right. Scroll to zoom, drag to move. Keys: <kbd>&larr;</kbd><kbd>&rarr;</kbd> move, <kbd>r</kbd> ring, <kbd>1</kbd>-<kbd>4</kbd> skip reason, <kbd>u</kbd> next unfinished, <kbd>?</kbd> help.</div>
+</div>
+
+<div class="drawer" id="d-list">
+  <button class="close" data-close="d-list">Close</button>
+  <h2>Fields</h2>
+  <label><input type="checkbox" id="only-open"> Show only unfinished</label>
+  <p>Green: both points set. Yellow: skipped. Red: one point only. Grey: not started. P marks practice fields.</p>
+  <div id="list"></div>
+</div>
+
+<div class="drawer" id="d-export">
+  <button class="close" data-close="d-export">Close</button>
+  <h2>Save and export</h2>
+  <p>Your work is saved in this browser after every action. Export a file when you stop, and again when you finish.</p>
+  <div class="actions">
+    <a class="btn" id="dl" download="">Download file</a>
+    <button id="b-copy">Copy text</button>
+  </div>
+  <div id="msg"></div>
+  <textarea id="exp" rows="12" wrap="off" readonly></textarea>
+  <h2 style="margin-top:14px">Continue from an export</h2>
+  <p>Choose an exported file, or paste its text below and press Import.</p>
+  <div class="actions"><input type="file" id="imp-file" accept=".tsv,.txt,text/plain"></div>
+  <textarea id="imp" rows="5" placeholder="Paste exported text here"></textarea>
+  <div class="actions"><button id="b-import">Import</button></div>
+  <div id="imsg"></div>
+</div>
+
+<div class="drawer" id="d-help">
+  <button class="close" data-close="d-help">Close</button>
+  <h2>Help</h2>
+  <table class="keys">
+    <tr><td><kbd>&larr;</kbd> <kbd>p</kbd></td><td>Previous field</td></tr>
+    <tr><td><kbd>&rarr;</kbd> <kbd>n</kbd></td><td>Next field</td></tr>
+    <tr><td><kbd>u</kbd></td><td>Next unfinished field</td></tr>
+    <tr><td><kbd>r</kbd></td><td>Show or hide the ring on the nuclear image</td></tr>
+    <tr><td><kbd>1</kbd></td><td>Skip: not found in H&amp;E</td></tr>
+    <tr><td><kbd>2</kbd></td><td>Skip: ambiguous</td></tr>
+    <tr><td><kbd>3</kbd></td><td>Skip: out of focus</td></tr>
+    <tr><td><kbd>4</kbd></td><td>Skip: tissue damaged or missing</td></tr>
+    <tr><td><kbd>c</kbd></td><td>Clear this field</td></tr>
+    <tr><td><kbd>+</kbd> <kbd>-</kbd></td><td>Zoom the image under the pointer (both when the pointer is elsewhere)</td></tr>
+    <tr><td><kbd>f</kbd></td><td>Fit both images</td></tr>
+    <tr><td><kbd>e</kbd></td><td>Open save and export</td></tr>
+    <tr><td><kbd>l</kbd></td><td>Open the field list</td></tr>
+    <tr><td><kbd>?</kbd></td><td>This help</td></tr>
+  </table>
+  <p>Click once to place a cross. Click again anywhere to move it. A point is placed only on a click, not on a drag. A skip reason replaces any points on that field.</p>
+</div>
+
+<script>
+(function () {
+'use strict';
+var SKIPS = [
+  { key: 'not_found_in_he', label: 'Not found in H&E', k: '1' },
+  { key: 'ambiguous', label: 'Ambiguous', k: '2' },
+  { key: 'out_of_focus', label: 'Out of focus', k: '3' },
+  { key: 'tissue_damaged_or_missing', label: 'Tissue damaged or missing', k: '4' }
+];
+var COLS = ['reader', 'field_id', 'practice', 'dapi_x', 'dapi_y', 'he_x', 'he_y', 'skip_reason', 'seconds', 'timestamp'];
+var IDLE_S = 60;
+var MIN_SCALE_FACTOR = 0.5, MAX_SCALE = 30;
+
+var cfg, fields, byId = {}, S;
+var $ = function (id) { return document.getElementById(id); };
+
+function loadFields(done) {
+  var names = ['fields_reader_1.js', 'fields_reader_2.js'], i = 0;
+  (function next() {
+    if (window.V8_FIELDS) { done(); return; }
+    if (i >= names.length) { done(); return; }
+    var s = document.createElement('script');
+    s.src = names[i++];
+    s.onload = next; s.onerror = next;
+    document.head.appendChild(s);
+  })();
+}
+
+function storageGet(k) { try { return window.localStorage.getItem(k); } catch (e) { return null; } }
+function storageSet(k, v) { try { window.localStorage.setItem(k, v); return true; } catch (e) { return false; } }
+
+function save() {
+  var ok = storageSet('v8-state-' + cfg.reader, JSON.stringify({ answers: S.answers, pos: S.pos, ui: S.ui, saved: new Date().toISOString() }));
+  $('note').textContent = ok ? '' : 'Browser storage is unavailable. Export your file regularly.';
+}
+
+function loadSaved() {
+  var raw = storageGet('v8-state-' + cfg.reader);
+  if (!raw) return;
+  try {
+    var o = JSON.parse(raw);
+    if (o.answers) S.answers = o.answers;
+    if (typeof o.pos === 'number') S.pos = Math.max(0, Math.min(fields.length - 1, o.pos));
+    if (o.ui) { S.ui.ring = o.ui.ring !== false; S.ui.bri = o.ui.bri || 1; S.ui.con = o.ui.con || 1; }
+  } catch (e) {}
+}
+
+function ans(id) { return S.answers[id] || null; }
+function ensure(id) {
+  if (!S.answers[id]) S.answers[id] = { dx: null, dy: null, hx: null, hy: null, skip: '', secs: 0, ts: '' };
+  return S.answers[id];
+}
+function isDone(a) { return !!a && (!!a.skip || (a.dx !== null && a.hx !== null)); }
+function isTouched(a) { return !!a && (!!a.skip || a.dx !== null || a.hx !== null); }
+function stamp(a) { a.ts = new Date().toISOString(); }
+
+function Panel(kind) {
+  var p = { kind: kind, img: null, s: 1, ox: 0, oy: 0, auto: true, w: 0, h: 0, dpr: 1 };
+  p.view = $(kind === 'd' ? 'vd' : 'vh');
+  p.base = $(kind === 'd' ? 'cd' : 'ch');
+  p.top = $(kind === 'd' ? 'td' : 'th');
+  return p;
+}
+
+var PD, PH, current = null, lastActive = Date.now(), seq = 0;
+
+function resizeCanvas(p) {
+  p.dpr = window.devicePixelRatio || 1;
+  var r = p.top.getBoundingClientRect();
+  p.w = Math.max(1, r.width); p.h = Math.max(1, r.height);
+  [p.base, p.top].forEach(function (c) { c.width = Math.round(p.w * p.dpr); c.height = Math.round(p.h * p.dpr); });
+}
+
+function commonScale() {
+  var w = Math.min(PD.w, PH.w), h = Math.min(PD.h, PH.h);
+  var span = Math.max(current.dapi.w, current.he.w);
+  var s = Math.min(w, h) / span;
+  return Math.max(s * 0.98, 0.05);
+}
+
+function fit(p) {
+  if (!p.img) return;
+  var s = commonScale();
+  p.s = s;
+  p.ox = (p.w - p.img.naturalWidth * s) / 2;
+  p.oy = (p.h - p.img.naturalHeight * s) / 2;
+  p.auto = true;
+}
+
+function clampView(p) {
+  if (!p.img) return;
+  var iw = p.img.naturalWidth * p.s, ih = p.img.naturalHeight * p.s, m = 40;
+  p.ox = Math.min(p.w - m, Math.max(m - iw, p.ox));
+  p.oy = Math.min(p.h - m, Math.max(m - ih, p.oy));
+}
+
+function drawBase(p) {
+  var c = p.base.getContext('2d');
+  c.setTransform(1, 0, 0, 1, 0, 0);
+  c.clearRect(0, 0, p.base.width, p.base.height);
+  if (!p.img) return;
+  c.setTransform(p.dpr * p.s, 0, 0, p.dpr * p.s, p.dpr * p.ox, p.dpr * p.oy);
+  c.imageSmoothingEnabled = true;
+  c.imageSmoothingQuality = 'high';
+  c.drawImage(p.img, 0, 0);
+}
+
+function cross(c, x, y) {
+  var g = 3, l = 11;
+  c.lineCap = 'butt';
+  [[5, '#000'], [2.2, '#39ff14']].forEach(function (st) {
+    c.lineWidth = st[0]; c.strokeStyle = st[1];
+    c.beginPath();
+    c.moveTo(x - g - l, y); c.lineTo(x - g, y);
+    c.moveTo(x + g, y); c.lineTo(x + g + l, y);
+    c.moveTo(x, y - g - l); c.lineTo(x, y - g);
+    c.moveTo(x, y + g); c.lineTo(x, y + g + l);
+    c.stroke();
+  });
+}
+
+function drawTop(p) {
+  var c = p.top.getContext('2d');
+  c.setTransform(p.dpr, 0, 0, p.dpr, 0, 0);
+  c.clearRect(0, 0, p.w, p.h);
+  if (!p.img || !current) return;
+  var a = ans(current.id);
+  if (p.kind === 'd' && S.ui.ring) {
+    var rx = p.ox + current.ring.x * p.s, ry = p.oy + current.ring.y * p.s, rr = current.ring.r * p.s;
+    [[4, 'rgba(0,0,0,.85)'], [1.8, '#00e5ff']].forEach(function (st) {
+      c.lineWidth = st[0]; c.strokeStyle = st[1];
+      c.beginPath(); c.arc(rx, ry, rr, 0, Math.PI * 2); c.stroke();
+    });
+  }
+  var x = p.kind === 'd' ? (a && a.dx) : (a && a.hx);
+  var y = p.kind === 'd' ? (a && a.dy) : (a && a.hy);
+  if (x !== null && x !== undefined && !(a && a.skip)) cross(c, p.ox + x * p.s, p.oy + y * p.s);
+  var um = 10, len = um / current.px_um * p.s, bx = 12, by = p.h - 14;
+  c.lineWidth = 5; c.strokeStyle = 'rgba(0,0,0,.85)';
+  c.beginPath(); c.moveTo(bx, by); c.lineTo(bx + len, by); c.stroke();
+  c.lineWidth = 2; c.strokeStyle = '#fff';
+  c.beginPath(); c.moveTo(bx, by); c.lineTo(bx + len, by); c.stroke();
+  c.font = '12px sans-serif'; c.fillStyle = '#fff'; c.strokeStyle = 'rgba(0,0,0,.85)'; c.lineWidth = 3;
+  c.strokeText('10 µm', bx, by - 7); c.fillText('10 µm', bx, by - 7);
+}
+
+function redraw(p) { drawBase(p); drawTop(p); }
+
+function applyFilter() {
+  PD.base.style.filter = 'brightness(' + S.ui.bri + ') contrast(' + S.ui.con + ')';
+}
+
+function loadImage(p, src, token, cb) {
+  var im = new Image();
+  im.onload = function () { if (token === seq) cb(im); };
+  im.onerror = function () { if (token === seq) setNote('Image could not be loaded: ' + src); };
+  im.src = src;
+}
+
+function setNote(t) { $('note').textContent = t; }
+
+function show(pos) {
+  S.pos = Math.max(0, Math.min(fields.length - 1, pos));
+  current = fields[S.pos];
+  seq++;
+  var token = seq;
+  PD.img = null; PH.img = null;
+  redraw(PD); redraw(PH);
+  var got = 0;
+  function ready() {
+    got++;
+    if (got < 2) return;
+    resizeCanvas(PD); resizeCanvas(PH);
+    fit(PD); fit(PH);
+    redraw(PD); redraw(PH);
+  }
+  loadImage(PD, current.dapi.file, token, function (im) { PD.img = im; ready(); });
+  loadImage(PH, current.he.file, token, function (im) { PH.img = im; ready(); });
+  preload(S.pos + 1); preload(S.pos - 1);
+  lastActive = Date.now();
+  refresh();
+  save();
+}
+
+function preload(i) {
+  if (i < 0 || i >= fields.length) return;
+  var a = new Image(); a.src = fields[i].dapi.file;
+  var b = new Image(); b.src = fields[i].he.file;
+}
+
+function counts() {
+  var m = 0, md = 0, p = 0, pd = 0;
+  fields.forEach(function (f) {
+    var d = isDone(ans(f.id));
+    if (f.practice) { p++; if (d) pd++; } else { m++; if (d) md++; }
+  });
+  return { m: m, md: md, p: p, pd: pd };
+}
+
+function label(i) {
+  var f = fields[i], n = 0, k;
+  if (f.practice) { for (k = 0; k <= i; k++) if (fields[k].practice) n++; return 'Practice ' + n; }
+  for (k = 0; k <= i; k++) if (!fields[k].practice) n++;
+  return 'Field ' + n;
+}
+
+function refresh() {
+  var c = counts(), a = ans(current.id);
+  var w = $('where');
+  w.textContent = label(S.pos) + ' of ' + (current.practice ? c.p : c.m) + (current.practice ? ' (practice, not scored)' : '');
+  w.className = current.practice ? 'practice' : '';
+  $('count').textContent = 'Done: practice ' + c.pd + '/' + c.p + ', main ' + c.md + '/' + c.m;
+  $('reader').textContent = cfg.reader;
+  var d = a && a.dx !== null && !a.skip, h = a && a.hx !== null && !a.skip;
+  var st = $('state');
+  if (a && a.skip) {
+    var sk = SKIPS.filter(function (s) { return s.key === a.skip; })[0];
+    st.innerHTML = '<span class="set">Skipped: ' + sk.label + '</span>';
+  } else {
+    st.innerHTML = 'Nuclear image: <span class="' + (d ? 'set' : 'unset') + '">' + (d ? 'point set' : 'not set') + '</span> &nbsp; H&amp;E: <span class="' + (h ? 'set' : 'unset') + '">' + (h ? 'point set' : 'not set') + '</span>';
+  }
+  Array.prototype.forEach.call($('skips').children, function (b) { b.classList.toggle('on', !!a && a.skip === b.getAttribute('data-k')); });
+  $('b-ring').classList.toggle('on', S.ui.ring);
+  $('b-prev').disabled = S.pos === 0;
+  $('b-next').disabled = S.pos === fields.length - 1;
+  $('bri').value = S.ui.bri; $('con').value = S.ui.con;
+  applyFilter();
+  redraw(PD); redraw(PH);
+  if ($('d-list').classList.contains('open')) buildList();
+  if ($('d-export').classList.contains('open')) buildExport();
+}
+
+function tick() {
+  if (!current || document.visibilityState !== 'visible') return;
+  if (Date.now() - lastActive > IDLE_S * 1000) return;
+  var a = ensure(current.id);
+  a.secs += 1;
+  if (a.secs % 10 === 0) save();
+}
+
+function touch() { lastActive = Date.now(); }
+
+function setPoint(p, x, y) {
+  var a = ensure(current.id);
+  a.skip = '';
+  if (p.kind === 'd') { a.dx = x; a.dy = y; } else { a.hx = x; a.hy = y; }
+  stamp(a); save(); refresh();
+}
+
+function setSkip(key) {
+  var a = ensure(current.id);
+  if (a.skip === key) { a.skip = ''; } else { a.skip = key; a.dx = a.dy = a.hx = a.hy = null; }
+  stamp(a); save(); refresh();
+}
+
+function clearField() {
+  var a = ensure(current.id);
+  a.dx = a.dy = a.hx = a.hy = null; a.skip = '';
+  stamp(a); save(); refresh();
+}
+
+function zoomAt(p, f, px, py) {
+  if (!p.img) return;
+  var s0 = commonScale();
+  var s = Math.max(s0 * MIN_SCALE_FACTOR, Math.min(MAX_SCALE, p.s * f));
+  var k = s / p.s;
+  p.ox = px - (px - p.ox) * k; p.oy = py - (py - p.oy) * k;
+  p.s = s; p.auto = false;
+  clampView(p);
+  redraw(p);
+}
+
+function attach(p) {
+  var c = p.top, drag = null;
+  c.addEventListener('pointerdown', function (e) {
+    if (e.button !== 0) return;
+    c.setPointerCapture(e.pointerId);
+    drag = { x: e.clientX, y: e.clientY, ox: p.ox, oy: p.oy, moved: false };
+    touch();
+  });
+  c.addEventListener('pointermove', function (e) {
+    if (!drag) return;
+    var dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+    if (!drag.moved && Math.hypot(dx, dy) > 5) { drag.moved = true; c.classList.add('pan'); }
+    if (drag.moved) { p.ox = drag.ox + dx; p.oy = drag.oy + dy; p.auto = false; clampView(p); redraw(p); }
+  });
+  c.addEventListener('pointerup', function (e) {
+    if (!drag) return;
+    var d = drag; drag = null; c.classList.remove('pan');
+    if (d.moved || !p.img) return;
+    var r = c.getBoundingClientRect();
+    var x = (e.clientX - r.left - p.ox) / p.s, y = (e.clientY - r.top - p.oy) / p.s;
+    if (x < 0 || y < 0 || x > p.img.naturalWidth || y > p.img.naturalHeight) return;
+    setPoint(p, Math.round(x * 100) / 100, Math.round(y * 100) / 100);
+  });
+  c.addEventListener('pointercancel', function () { drag = null; c.classList.remove('pan'); });
+  c.addEventListener('pointerenter', function () { p.hover = true; });
+  c.addEventListener('pointerleave', function () { p.hover = false; });
+  c.addEventListener('wheel', function (e) {
+    e.preventDefault();
+    var r = c.getBoundingClientRect();
+    var f = Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0015));
+    zoomAt(p, f, e.clientX - r.left, e.clientY - r.top);
+    touch();
+  }, { passive: false });
+}
+
+function zoomButton(kind, how) {
+  var ps = kind === 'd' ? [PD] : kind === 'h' ? [PH] : [PD, PH];
+  ps.forEach(function (p) {
+    if (how === 'fit') { fit(p); redraw(p); } else zoomAt(p, how === 'in' ? 1.4 : 1 / 1.4, p.w / 2, p.h / 2);
+  });
+}
+
+function next(step) {
+  var t = S.pos + step;
+  if (t < 0 || t >= fields.length) return;
+  show(t);
+}
+
+function nextOpen() {
+  for (var k = 1; k <= fields.length; k++) {
+    var i = (S.pos + k) % fields.length;
+    if (!isDone(ans(fields[i].id))) { show(i); return; }
+  }
+  setNote('All fields are finished. Export your file.');
+}
+
+function buildList() {
+  var box = $('list'), only = $('only-open').checked;
+  box.innerHTML = '';
+  var n = 0, pn = 0;
+  fields.forEach(function (f, i) {
+    var a = ans(f.id), cls = '';
+    if (f.practice) pn++; else n++;
+    if (a && a.skip) cls = 'skipped'; else if (isDone(a)) cls = 'done'; else if (isTouched(a)) cls = 'partial';
+    if (only && (cls === 'done' || cls === 'skipped')) return;
+    var b = document.createElement('button');
+    b.textContent = f.practice ? String(pn) : String(n);
+    b.className = cls + (f.practice ? ' pr' : '') + (i === S.pos ? ' current' : '');
+    b.addEventListener('click', function () { show(i); });
+    box.appendChild(b);
+  });
+}
+
+function fmt(v) { return v === null || v === undefined ? '' : (Math.round(v * 100) / 100).toFixed(2); }
+
+function exportText() {
+  var lines = [COLS.join('\t')];
+  fields.forEach(function (f) {
+    var a = ans(f.id);
+    if (!isTouched(a)) return;
+    var sk = a.skip;
+    lines.push([cfg.reader, f.id, f.practice ? 1 : 0, sk ? '' : fmt(a.dx), sk ? '' : fmt(a.dy), sk ? '' : fmt(a.hx), sk ? '' : fmt(a.hy), sk, Math.round(a.secs), a.ts].join('\t'));
+  });
+  return lines.join('\n') + '\n';
+}
+
+function buildExport() {
+  var t = exportText();
+  $('exp').value = t;
+  var url = 'data:text/tab-separated-values;charset=utf-8,' + encodeURIComponent(t);
+  try {
+    var blob = new Blob([t], { type: 'text/tab-separated-values' });
+    if (S.blobUrl) URL.revokeObjectURL(S.blobUrl);
+    S.blobUrl = URL.createObjectURL(blob);
+    url = S.blobUrl;
+  } catch (e) {}
+  var dl = $('dl');
+  dl.href = url;
+  dl.setAttribute('download', 'V8_' + cfg.reader + '.tsv');
+}
+
+function copyExport() {
+  var ta = $('exp');
+  ta.focus(); ta.select();
+  var ok = false;
+  try { ok = document.execCommand('copy'); } catch (e) {}
+  if (!ok && navigator.clipboard) {
+    navigator.clipboard.writeText(ta.value).then(function () { $('msg').textContent = 'Copied.'; }, function () { $('msg').textContent = 'Select the text and copy it by hand.'; });
+    return;
+  }
+  $('msg').textContent = ok ? 'Copied.' : 'Select the text and copy it by hand.';
+}
+
+function importText(t) {
+  var lines = t.replace(/\r/g, '').split('\n').filter(function (l) { return l.trim() !== ''; });
+  if (!lines.length) return 'Nothing to import.';
+  var head = lines[0].split('\t'), ix = {};
+  COLS.forEach(function (c) { ix[c] = head.indexOf(c); });
+  if (ix.field_id < 0 || ix.reader < 0) return 'This text is not an export from this page.';
+  var n = 0, unknown = 0, other = 0, copy = {};
+  Object.keys(S.answers).forEach(function (k) { copy[k] = S.answers[k]; });
+  for (var i = 1; i < lines.length; i++) {
+    var c = lines[i].split('\t');
+    if (c[ix.reader] !== cfg.reader) { other++; continue; }
+    var id = c[ix.field_id];
+    if (!byId[id]) { unknown++; continue; }
+    var num = function (k) { var v = c[ix[k]]; return v === undefined || v === '' ? null : parseFloat(v); };
+    var sk = c[ix.skip_reason] || '';
+    if (sk && !SKIPS.some(function (s) { return s.key === sk; })) return 'Unknown skip reason in line ' + (i + 1) + '.';
+    copy[id] = { dx: num('dapi_x'), dy: num('dapi_y'), hx: num('he_x'), hy: num('he_y'), skip: sk, secs: num('seconds') || 0, ts: c[ix.timestamp] || '' };
+    n++;
+  }
+  if (other) return 'Refused: the text belongs to a different reader (' + other + ' lines).';
+  S.answers = copy;
+  save();
+  for (var k = 0; k < fields.length; k++) if (!isDone(ans(fields[k].id))) { show(k); break; }
+  refresh();
+  return 'Imported ' + n + ' fields' + (unknown ? ', ignored ' + unknown + ' unknown' : '') + '.';
+}
+
+function openDrawer(id) {
+  ['d-list', 'd-export', 'd-help'].forEach(function (d) { $(d).classList.toggle('open', d === id && !$(d).classList.contains('open')); });
+  if ($('d-list').classList.contains('open')) buildList();
+  if ($('d-export').classList.contains('open')) { buildExport(); $('msg').textContent = ''; }
+}
+
+function init() {
+  cfg = window.V8_FIELDS;
+  if (!cfg || !cfg.fields || !cfg.fields.length) {
+    var f = $('fatal'); f.style.display = 'block';
+    f.textContent = 'The list of fields was not found next to this page. Open index.html from inside the kit folder.';
+    $('top').style.display = 'none'; $('stage').style.display = 'none'; $('foot').style.display = 'none';
+    return;
+  }
+  fields = cfg.fields;
+  fields.forEach(function (f) { byId[f.id] = f; });
+  S = { answers: {}, pos: 0, ui: { ring: true, bri: 1, con: 1 }, blobUrl: null };
+  loadSaved();
+  PD = Panel('d'); PH = Panel('h');
+  resizeCanvas(PD); resizeCanvas(PH);
+  attach(PD); attach(PH);
+  var box = $('skips');
+  SKIPS.forEach(function (s) {
+    var b = document.createElement('button');
+    b.textContent = s.k + '  ' + s.label;
+    b.setAttribute('data-k', s.key);
+    b.addEventListener('click', function () { setSkip(s.key); });
+    box.appendChild(b);
+  });
+  $('b-prev').addEventListener('click', function () { next(-1); });
+  $('b-next').addEventListener('click', function () { next(1); });
+  $('b-clear').addEventListener('click', clearField);
+  $('b-ring').addEventListener('click', function () { S.ui.ring = !S.ui.ring; save(); refresh(); });
+  $('bri').addEventListener('input', function () { S.ui.bri = parseFloat(this.value); applyFilter(); save(); });
+  $('con').addEventListener('input', function () { S.ui.con = parseFloat(this.value); applyFilter(); save(); });
+  ['bri', 'con', 'only-open'].forEach(function (id) { $(id).addEventListener('change', function () { this.blur(); }); });
+  $('b-list').addEventListener('click', function () { openDrawer('d-list'); });
+  $('b-export').addEventListener('click', function () { openDrawer('d-export'); });
+  $('b-help').addEventListener('click', function () { openDrawer('d-help'); });
+  $('only-open').addEventListener('change', buildList);
+  $('b-copy').addEventListener('click', copyExport);
+  $('b-import').addEventListener('click', function () { $('imsg').textContent = importText($('imp').value); });
+  $('imp-file').addEventListener('change', function () {
+    var file = this.files && this.files[0];
+    if (!file) return;
+    var r = new FileReader();
+    r.onload = function () { $('imsg').textContent = importText(String(r.result)); };
+    r.readAsText(file);
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('[data-close]'), function (b) {
+    b.addEventListener('click', function () { $(b.getAttribute('data-close')).classList.remove('open'); });
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('[data-z]'), function (b) {
+    b.addEventListener('click', function () { zoomButton(b.getAttribute('data-p'), b.getAttribute('data-z')); touch(); });
+  });
+  document.addEventListener('keydown', function (e) {
+    var t = e.target && e.target.tagName;
+    if (t === 'INPUT' && e.target.type !== 'range' || t === 'TEXTAREA') return;
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    var k = e.key, used = true;
+    touch();
+    if (k === 'ArrowRight' || k === 'n') next(1);
+    else if (k === 'ArrowLeft' || k === 'p') next(-1);
+    else if (k === 'u') nextOpen();
+    else if (k === 'r') { S.ui.ring = !S.ui.ring; save(); refresh(); }
+    else if (k === 'c') clearField();
+    else if (k === 'f') zoomButton('both', 'fit');
+    else if (k === '+' || k === '=') zoomButton(PD.hover ? 'd' : PH.hover ? 'h' : 'both', 'in');
+    else if (k === '-' || k === '_') zoomButton(PD.hover ? 'd' : PH.hover ? 'h' : 'both', 'out');
+    else if (k === 'e') openDrawer('d-export');
+    else if (k === 'l') openDrawer('d-list');
+    else if (k === '?' || k === 'h') openDrawer('d-help');
+    else if (k === 'Escape') ['d-list', 'd-export', 'd-help'].forEach(function (d) { $(d).classList.remove('open'); });
+    else if (k >= '1' && k <= '4') setSkip(SKIPS[parseInt(k, 10) - 1].key);
+    else used = false;
+    if (used) e.preventDefault();
+  });
+  window.addEventListener('resize', function () {
+    resizeCanvas(PD); resizeCanvas(PH);
+    [PD, PH].forEach(function (p) { if (p.auto) fit(p); redraw(p); });
+  });
+  document.addEventListener('visibilitychange', touch);
+  window.addEventListener('pagehide', save);
+  setInterval(tick, 1000);
+  var first = S.pos;
+  var any = fields.some(function (f) { return isTouched(ans(f.id)); });
+  if (!any) first = 0;
+  show(first);
+}
+
+loadFields(init);
+})();
+</script>
+</body>
+</html>

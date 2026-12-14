@@ -1,0 +1,21 @@
+cff-version: 1.2.0
+message: "If you use TissueTie in your research, please cite this software."
+title: "TissueTie: self-verifying registration of histology images and spatial transcriptomics data"
+type: software
+authors:
+  - family-names: Rajdeo
+    given-names: Pankaj
+version: 0.1.1
+date-released: 2026-12-14
+repository-code: "https://github.com/pankajrajdeo/TissueTie"
+doi: "10.5281/zenodo.25199794"
+license: BSD-3-Clause
+keywords:
+  - spatial transcriptomics
+  - histology
+  - image registration
+  - computational pathology
+  - spatial omics
+  - quality control
+  - Xenium
+  - Visium

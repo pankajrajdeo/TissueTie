@@ -1,0 +1,67 @@
+sample	file_role	published_md5	url	size	note
+Visium_HD_Human_Colon_Cancer_P1	he_image	81f5f4b49b47755d64b5b8d20eb29305	https://cf.10xgenomics.com/samples/spatial-exp/3.0.0/Visium_HD_Human_Colon_Cancer_P1/Visium_HD_Human_Colon_Cancer_P1_tissue_image.btf		Space Ranger 3.0; sample tab states CC BY 4.0
+Visium_HD_Human_Colon_Cancer_P1	alignment	4c8bd95e5fecb4f9cbf6d8707f8124c5	https://cf.10xgenomics.com/samples/spatial-exp/3.0.0/Visium_HD_Human_Colon_Cancer_P1/Visium_HD_Human_Colon_Cancer_P1_alignment_file.json		
+Visium_HD_Human_Colon_Cancer_P1	cytassist_image	50ae8e50b2f313fdbd16b7d59082608f			
+Visium_HD_Human_Colon_Cancer_P1	spatial_outputs	ead014aa0fa2234b937b09672c75e362			
+Visium_HD_Human_Colon_Cancer_P1	binned_outputs	7e66f54d272b626ba22e438d7e7cd8cb			
+Visium_HD_Human_Colon_Cancer_P5	he_image	749ab22ffd62293f0dab53b59734a205	https://cf.10xgenomics.com/samples/spatial-exp/3.0.0/Visium_HD_Human_Colon_Cancer_P5/Visium_HD_Human_Colon_Cancer_P5_tissue_image.btf		Space Ranger 3.0; sample tab states CC BY 4.0
+Visium_HD_Human_Colon_Cancer_P5	alignment	8c62503b078aada6696b961ff8919fe3	https://cf.10xgenomics.com/samples/spatial-exp/3.0.0/Visium_HD_Human_Colon_Cancer_P5/Visium_HD_Human_Colon_Cancer_P5_alignment_file.json		
+Visium_HD_Human_Colon_Cancer_P5	cytassist_image	54f8b3f39129634033b29c8175751bb6			
+Visium_HD_Human_Colon_Cancer_P5	spatial_outputs	2219c20baf738905a13dc5807d60b0eb			
+Visium_HD_Human_Colon_Cancer_P5	binned_outputs	3987e22f0c07d4932d621d5dfe9ab7eb			
+Visium_HD_Human_Colon_Normal_P3	he_image	d82bc23a12fdfd772b909594e82066f3	https://cf.10xgenomics.com/samples/spatial-exp/3.0.0/Visium_HD_Human_Colon_Normal_P3/Visium_HD_Human_Colon_Normal_P3_tissue_image.btf		Space Ranger 3.0; sample tab states CC BY 4.0
+Visium_HD_Human_Colon_Normal_P3	alignment	bac027f8f98e199d53b22942f27ec726	https://cf.10xgenomics.com/samples/spatial-exp/3.0.0/Visium_HD_Human_Colon_Normal_P3/Visium_HD_Human_Colon_Normal_P3_alignment_file.json		
+Visium_HD_Human_Colon_Normal_P3	cytassist_image	958fd39837c0c5f149c00af036690cfb			
+Visium_HD_Human_Colon_Normal_P3	spatial_outputs	6d74390a3c198547907709b9a58733be			
+Visium_HD_Human_Colon_Normal_P3	binned_outputs	15ead25d4e4b4c53ca39bfdb53e52c62			
+Visium_HD_Human_Colon_Normal_P5	he_image	b2b82f0f8b204aa367ba2fca1758982c	https://cf.10xgenomics.com/samples/spatial-exp/3.0.0/Visium_HD_Human_Colon_Normal_P5/Visium_HD_Human_Colon_Normal_P5_tissue_image.btf		Space Ranger 3.0; sample tab states CC BY 4.0
+Visium_HD_Human_Colon_Normal_P5	alignment	c1dfa09653ebd73f5f0c2c90b46289e3	https://cf.10xgenomics.com/samples/spatial-exp/3.0.0/Visium_HD_Human_Colon_Normal_P5/Visium_HD_Human_Colon_Normal_P5_alignment_file.json		
+Visium_HD_Human_Colon_Normal_P5	cytassist_image	c52d35993d47eac6e6a0e3c402f69869			
+Visium_HD_Human_Colon_Normal_P5	spatial_outputs	a922ef148f04096b7db3a1f4a95d6e32			
+Visium_HD_Human_Colon_Normal_P5	binned_outputs	d80078cbf23484a862da0630903e900d			
+Xenium_V1_Human_Colon_Cancer_P1_CRC_Add_on_FFPE	he_image	0673d535420a344cab766f6ac9daf474	https://cf.10xgenomics.com/samples/xenium/2.0.0/Xenium_V1_Human_Colon_Cancer_P1_CRC_Add_on_FFPE/Xenium_V1_Human_Colon_Cancer_P1_CRC_Add_on_FFPE_he_image.ome.tif		Xenium Onboard Analysis 2.0; sample tab states CC BY 4.0
+Xenium_V1_Human_Colon_Cancer_P1_CRC_Add_on_FFPE	alignment	822890860598d8d0ba5e7940486fd920	https://cf.10xgenomics.com/samples/xenium/2.0.0/Xenium_V1_Human_Colon_Cancer_P1_CRC_Add_on_FFPE/Xenium_V1_Human_Colon_Cancer_P1_CRC_Add_on_FFPE_he_imagealignment.csv		
+Xenium_V1_Human_Colon_Cancer_P1_CRC_Add_on_FFPE	outs_bundle	d12df7c313c808c80a628c232a731012	https://cf.10xgenomics.com/samples/xenium/2.0.0/Xenium_V1_Human_Colon_Cancer_P1_CRC_Add_on_FFPE/Xenium_V1_Human_Colon_Cancer_P1_CRC_Add_on_FFPE_outs.zip		
+Xenium_V1_Human_Colon_Cancer_P2_CRC_Add_on_FFPE	he_image	ad3dcbfddcdd361309b0e7baa2bd7504	https://cf.10xgenomics.com/samples/xenium/2.0.0/Xenium_V1_Human_Colon_Cancer_P2_CRC_Add_on_FFPE/Xenium_V1_Human_Colon_Cancer_P2_CRC_Add_on_FFPE_he_image.ome.tif		Xenium Onboard Analysis 2.0; sample tab states CC BY 4.0
+Xenium_V1_Human_Colon_Cancer_P2_CRC_Add_on_FFPE	alignment	c93efcfbe1de0bf8c8ec95eb703db21e	https://cf.10xgenomics.com/samples/xenium/2.0.0/Xenium_V1_Human_Colon_Cancer_P2_CRC_Add_on_FFPE/Xenium_V1_Human_Colon_Cancer_P2_CRC_Add_on_FFPE_he_imagealignment.csv		
+Xenium_V1_Human_Colon_Cancer_P2_CRC_Add_on_FFPE	outs_bundle	e3d06f2ad432e9297fec7b169bff9b2e	https://cf.10xgenomics.com/samples/xenium/2.0.0/Xenium_V1_Human_Colon_Cancer_P2_CRC_Add_on_FFPE/Xenium_V1_Human_Colon_Cancer_P2_CRC_Add_on_FFPE_outs.zip		
+Xenium_V1_Human_Colon_Cancer_P5_CRC_Add_on_FFPE	he_image	7fa419bdc6f37ffb6b4b46135e6ace0f	https://cf.10xgenomics.com/samples/xenium/2.0.0/Xenium_V1_Human_Colon_Cancer_P5_CRC_Add_on_FFPE/Xenium_V1_Human_Colon_Cancer_P5_CRC_Add_on_FFPE_he_image.ome.tif		Xenium Onboard Analysis 2.0; sample tab states CC BY 4.0
+Xenium_V1_Human_Colon_Cancer_P5_CRC_Add_on_FFPE	alignment	7389e340332f7913cedc6301e15ea005	https://cf.10xgenomics.com/samples/xenium/2.0.0/Xenium_V1_Human_Colon_Cancer_P5_CRC_Add_on_FFPE/Xenium_V1_Human_Colon_Cancer_P5_CRC_Add_on_FFPE_he_imagealignment.csv		
+Xenium_V1_Human_Colon_Cancer_P5_CRC_Add_on_FFPE	outs_bundle	1069cb6b67a596e0011a4b3f5d3b7c08	https://cf.10xgenomics.com/samples/xenium/2.0.0/Xenium_V1_Human_Colon_Cancer_P5_CRC_Add_on_FFPE/Xenium_V1_Human_Colon_Cancer_P5_CRC_Add_on_FFPE_outs.zip		
+Xenium_V1_hTonsil_reactive_follicular_hyperplasia_section_FFPE	outs_bundle	cd9dbda62a4d9a096b8b1c80fab9a111		28 GB	page: human-tonsil-data-xenium-human-multi-tissue-and-cancer-panel-1-standard; XOA 1.9.0; CC BY 4.0; download links not preserved; cells 1349620; median transcripts 50; transcripts 76442046; area 80680119 um2
+Xenium_V1_hTonsil_reactive_follicular_hyperplasia_section_FFPE	explorer_subset	2721df80f8d82b1e39842e998639b253		4.52 GB	
+Xenium_V1_hTonsil_reactive_follicular_hyperplasia_section_FFPE	he_image	756d30c6d10714a001e7f547145736c9		3.46 GB	
+Xenium_V1_hTonsil_reactive_follicular_hyperplasia_section_FFPE	alignment	d779c2443df3dc2742eeb72c00670650		127 B	
+Xenium_V1_hTonsil_follicular_lymphoid_hyperplasia_section_FFPE	outs_bundle	508448a1aa21a8ce2d0ffaee83fe621c		23.3 GB	page: human-tonsil-data-xenium-human-multi-tissue-and-cancer-panel-1-standard; XOA 1.9.0; CC BY 4.0; download links not preserved; cells 864388; median transcripts 60; transcripts 59177361; area 83386258 um2
+Xenium_V1_hTonsil_follicular_lymphoid_hyperplasia_section_FFPE	explorer_subset	767f6051d0755be6bbd5e07c3a6e7d6d		3.59 GB	
+Xenium_V1_hTonsil_follicular_lymphoid_hyperplasia_section_FFPE	he_image	04170f0e8d097c6d06265b11d77c64b7		3.5 GB	
+Xenium_V1_hTonsil_follicular_lymphoid_hyperplasia_section_FFPE	alignment	a49bc4e3a8a1c7ddb72665baaaab648c		124 B	
+Xenium_V1_hLiver_cancer_section_FFPE	outs_bundle	00b2ff41c84ea6623b85872810887b5b		9.28 GB	page: human-liver-data-xenium-human-multi-tissue-and-cancer-panel-1-standard; XOA 1.9.0; CC BY 4.0; sample 'Liver cancer'; cells 162628; median transcripts 114; transcripts 21223431; area 33656162 um2
+Xenium_V1_hLiver_cancer_section_FFPE	explorer_subset	30fd3d60fd400433c97dd4cca0d05e87		1.36 GB	
+Xenium_V1_hLiver_cancer_section_FFPE	he_image	676b94676e025d18b6d4f963bb37995a		1.23 GB	
+Xenium_V1_hLiver_cancer_section_FFPE	alignment	55e26e9a212cd30cd7fb9b44a178146a		128 B	
+EXCLUSION liver non-diseased (not ours)	outs_bundle	3b656622c01e09c506dd7ca5febacea7			
+EXCLUSION liver non-diseased (not ours)	explorer_subset	f4a9bfc32df9448f80377b61c88790d9			
+EXCLUSION liver non-diseased (not ours)	he_image	b2abc58022ff8fe9a62d3f67ba6a6dfc			
+EXCLUSION liver non-diseased (not ours)	alignment	3fd7fbfebd0c1845f0c5cc3915e8c6a6			
+Xenium_V1_mFemur_formic_acid_24hrdecal_section	outs_bundle	5e08db411ae9e72c116a85a84a672319		12.3 GB	page: mouse-bone-data-with-custom-add-on-panel-1-standard; XOA 1.9.0; CC BY 4.0; sample '8% Formic acid decalcification'; cells 253560; median transcripts 70; transcripts 24531426; area 51981815 um2
+Xenium_V1_mFemur_formic_acid_24hrdecal_section	explorer_subset	04d6365d290ad18915b66ea5166e7d0c		1.68 GB	
+Xenium_V1_mFemur_formic_acid_24hrdecal_section	addon_panel_csv	2926ed8c52e7ba116d4321990a94e004			
+Xenium_V1_mFemur_formic_acid_24hrdecal_section	he_image	542493fcf91197714eebff96e00ae504		2.81 GB	
+Xenium_V1_mFemur_formic_acid_24hrdecal_section	alignment	45e18aef947d1a421e95865cb164520c		131 B	
+EXCLUSION femur 0.5 M EDTA (not ours)	outs_bundle	9b7154146f03121843d695c19c04522a			
+EXCLUSION femur 0.5 M EDTA (not ours)	explorer_subset	cc40c7bf0e9bb41e214da488fcc58106			
+EXCLUSION femur 0.5 M EDTA (not ours)	he_image	56047fe77899b93abf5e06ec498f6bef			
+EXCLUSION femur 0.5 M EDTA (not ours)	alignment	53ad282b79d36a02cf6e4bc92b31d174			
+EXCLUSION femur 15% EDTA/0.4% PFA (not ours)	outs_bundle	a02e0278a538903cf3abc3e3c225e015			
+EXCLUSION femur 15% EDTA/0.4% PFA (not ours)	explorer_subset	4c0768ffa000af82df8a64d40e2b0564			
+EXCLUSION femur 15% EDTA/0.4% PFA (not ours)	he_image	6a25535ab24c2ad9f6dc0f38e05f61a1			
+EXCLUSION femur 15% EDTA/0.4% PFA (not ours)	alignment	a39b2f1683122ee6168cdb4995f86c2a			
+CANDIDATE Xenium_V1_Human_Ductal_Adenocarcinoma_FFPE (for our Xenium_V1_hPancreas_Cancer_Add_on_FFPE)	he_image	949c465bd5dbbfd988ae1f321170e313	https://cf.10xgenomics.com/samples/xenium/2.0.0/Xenium_V1_Human_Ductal_Adenocarcinoma_FFPE/Xenium_V1_Human_Ductal_Adenocarcinoma_FFPE_he_image.ome.tif	1.97 GB	page: ffpe-human-ductal-adenocarcinoma-data-with-human-immuno-oncology-profiling-panel-1-standard; XOA 2.0.0; CC BY 4.0; cells 235099; median transcripts 41; transcripts 17288420; area 43701048 um2; analysis summary https://cf.10xgenomics.com/samples/xenium/2.0.0/Xenium_V1_Human_Ductal_Adenocarcinoma_FFPE/Xenium_V1_Human_Ductal_Adenocarcinoma_FFPE_analysis_summary.html
+CANDIDATE Xenium_V1_Human_Ductal_Adenocarcinoma_FFPE (for our Xenium_V1_hPancreas_Cancer_Add_on_FFPE)	alignment	b6da6c0ebf88e2422662d5b3c860d0ff	https://cf.10xgenomics.com/samples/xenium/2.0.0/Xenium_V1_Human_Ductal_Adenocarcinoma_FFPE/Xenium_V1_Human_Ductal_Adenocarcinoma_FFPE_he_imagealignment.csv	127 B	
+CANDIDATE Xenium_V1_Human_Ductal_Adenocarcinoma_FFPE (for our Xenium_V1_hPancreas_Cancer_Add_on_FFPE)	outs_bundle	775ff907a295c4567e5bfa074e89d9c1	https://cf.10xgenomics.com/samples/xenium/2.0.0/Xenium_V1_Human_Ductal_Adenocarcinoma_FFPE/Xenium_V1_Human_Ductal_Adenocarcinoma_FFPE_outs.zip	9.2 GB	
+CANDIDATE Xenium_V1_Human_Ductal_Adenocarcinoma_FFPE (for our Xenium_V1_hPancreas_Cancer_Add_on_FFPE)	explorer_subset	21a450f67be0b57d13956d9f83acbf18	https://cf.10xgenomics.com/samples/xenium/2.0.0/Xenium_V1_Human_Ductal_Adenocarcinoma_FFPE/Xenium_V1_Human_Ductal_Adenocarcinoma_FFPE_xe_outs.zip	1.35 GB	
+CANDIDATE breast page 'Tissue sample 1 (IDC)' (identity to be established; not assumed Rep1 or Rep2)	outs_bundle	4336013b4efd5479efb4286c21e8d66f		27 GB	page: xenium-ffpe-human-breast-with-custom-add-on-panel-1-standard; XOA 1.3.0; CC BY 4.0; only tabs Inputs/Slide and Tissue sample 1 (IDC); overview says the registered H&E suits regional annotation and may not suit exact subcellular correspondence
+CANDIDATE breast page 'Tissue sample 1 (IDC)' (identity to be established; not assumed Rep1 or Rep2)	he_image_aligned	223473ea9eb1dd484d170edd31446ab0		4.96 GB	
+CANDIDATE breast page 'Tissue sample 1 (IDC)' (identity to be established; not assumed Rep1 or Rep2)	addon_panel_csv	00c6b315550bd7a221e4cebabdcf774a		2.3 kB	
+CANDIDATE breast page 'Tissue sample 1 (IDC)' (identity to be established; not assumed Rep1 or Rep2)	gene_groups_csv	c3bdde2cf4642ceae9c754e7cc9f2ff2		5.4 kB	

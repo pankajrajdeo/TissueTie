@@ -1,0 +1,15 @@
+#!/bin/bash
+#BSUB -J "ttfetch_hd[1-8]%3"
+#BSUB -o <work>/logs/ttfetch_hd.%J.%I.out
+#BSUB -e <work>/logs/ttfetch_hd.%J.%I.err
+#BSUB -q normal
+#BSUB -n 1
+#BSUB -M 4000
+#BSUB -R "rusage[mem=4000]"
+#BSUB -W 12:00
+unset http_proxy https_proxy HTTP_PROXY HTTPS_PROXY ALL_PROXY all_proxy
+umask 007
+export LC_ALL=C PYTHONNOUSERSITE=1
+R='<benchmark_archive>'
+PY=<work>/venvs/torch/bin/python3.12
+"$PY" -I "$R/code/fetch_tar.py" --archives "$R/code/hd_bins_archives.tsv" --dest "$R" --index "$LSB_JOBINDEX"

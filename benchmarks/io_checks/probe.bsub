@@ -1,0 +1,13 @@
+#!/bin/bash
+#BSUB -J tt_io_probe
+#BSUB -q normal
+#BSUB -n 1
+#BSUB -W 0:10
+#BSUB -R "rusage[mem=2000]"
+#BSUB -o <work>/io_checks/probe.%J.out
+#BSUB -e <work>/io_checks/probe.%J.err
+unset http_proxy https_proxy HTTP_PROXY HTTPS_PROXY
+for v in <work>/venvs/ha <work>/venvs/tf <work>/venvs/torch <work>/LungChat/venvs/pt1_data <work>/LungChat/venvs/pt1_train; do
+  echo "== $v"
+  $v/bin/python <work>/io_checks/probe_envs.py 2>&1 | tail -3
+done

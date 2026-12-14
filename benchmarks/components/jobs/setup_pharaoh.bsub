@@ -1,0 +1,10 @@
+#!/bin/bash
+#BSUB -J tt_models_setup_pharaoh
+#BSUB -o <work>/logs/setup_pharaoh.%J.out
+#BSUB -e <work>/logs/setup_pharaoh.%J.err
+#BSUB -q normal
+#BSUB -n 1
+#BSUB -M 4000
+#BSUB -R "rusage[mem=4000]"
+#BSUB -W 0:20
+bash <work>/code/benchmarks/components/env/setup_pharaoh.sh

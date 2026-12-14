@@ -1,0 +1,58 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "tissuetie"
+dynamic = ["version"]
+description = "Self-verifying registration of histology images and spatial transcriptomics data"
+requires-python = ">=3.11"
+readme = "README.md"
+license = "BSD-3-Clause"
+license-files = ["LICENSE", "docs/THIRD_PARTY_LICENCES.md"]
+keywords = ["spatial transcriptomics", "histology", "image registration", "Visium", "Xenium"]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Intended Audience :: Science/Research",
+    "Topic :: Scientific/Engineering :: Bio-Informatics",
+    "Topic :: Scientific/Engineering :: Image Processing",
+]
+dependencies = [
+    "numpy>=1.26",
+    "scipy>=1.11.1",
+    "pandas>=2.2",
+    "pillow>=10.1",
+    "tifffile>=2025.5.21",
+    "zarr>=3.0.8",
+    "imagecodecs>=2023.9.18",
+    "pydantic>=2.5",
+    "pyyaml>=6.0",
+    "opencv-python-headless>=4.8.0.76",
+    "pyarrow>=14",
+    "threadpoolctl>=3.1",
+]
+
+[project.optional-dependencies]
+elastic = ["itk-elastix>=0.21"]
+app = ["fastapi>=0.115", "uvicorn>=0.25"]
+h5ad = ["h5py>=3.8"]
+anndata = ["anndata>=0.10"]
+all = ["itk-elastix>=0.21", "fastapi>=0.115", "uvicorn>=0.25", "h5py>=3.8", "anndata>=0.10"]
+test = ["pytest>=8", "httpx>=0.27"]
+
+[project.urls]
+Repository = "https://github.com/pankajrajdeo/TissueTie"
+Issues = "https://github.com/pankajrajdeo/TissueTie/issues"
+Changelog = "https://github.com/pankajrajdeo/TissueTie/blob/main/CHANGELOG.md"
+
+[project.scripts]
+tissuetie = "tissuetie.cli:main"
+
+[tool.setuptools.dynamic]
+version = {attr = "tissuetie.__version__"}
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+tissuetie = ["serve/static/**/*"]

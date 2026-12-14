@@ -1,0 +1,15 @@
+#!/bin/bash
+#BSUB -J ttfetch_all
+#BSUB -o <work>/logs/ttfetch_all.%J.out
+#BSUB -e <work>/logs/ttfetch_all.%J.err
+#BSUB -q normal
+#BSUB -n 2
+#BSUB -M 6000
+#BSUB -R "rusage[mem=6000]"
+#BSUB -W 48:00
+unset http_proxy https_proxy HTTP_PROXY HTTPS_PROXY ALL_PROXY all_proxy
+umask 007
+export LC_ALL=C PYTHONNOUSERSITE=1
+R='<benchmark_archive>'
+PY=<work>/venvs/torch/bin/python3.12
+"$PY" -I "$R/code/fetch.py" --manifest "$R/code/manifest.tsv" --dest "$R"

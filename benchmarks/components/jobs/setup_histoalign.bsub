@@ -1,0 +1,10 @@
+#!/bin/bash
+#BSUB -J tt_models_setup_ha
+#BSUB -o <work>/logs/setup_ha.%J.out
+#BSUB -e <work>/logs/setup_ha.%J.err
+#BSUB -q normal
+#BSUB -n 2
+#BSUB -M 8000
+#BSUB -R "rusage[mem=8000]"
+#BSUB -W 1:00
+bash <work>/code/benchmarks/components/env/setup_histoalign.sh

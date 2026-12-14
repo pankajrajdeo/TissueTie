@@ -1,0 +1,100 @@
+{
+ "key": "synthetic-xenium-cells",
+ "kind": "xenium",
+ "n": 4735,
+ "centre_true": [
+  2136.309944901841,
+  1586.4726808838857
+ ],
+ "truth": [
+  [
+   0.99992537,
+   -0.012217,
+   -120.0
+  ],
+  [
+   0.012217,
+   0.99992537,
+   220.0
+  ]
+ ],
+ "image": {
+  "width": 2048,
+  "height": 1536,
+  "um_per_px": 2.0,
+  "tile_size": 256,
+  "levels": 4,
+  "displayable": true
+ },
+ "reference": null,
+ "picture": false,
+ "stored": [
+  [
+   0.99992537,
+   -0.012217,
+   -117.0
+  ],
+  [
+   0.012217,
+   0.99992537,
+   224.0
+  ]
+ ],
+ "candidates": [
+  {
+   "id": "supplied",
+   "proposer": "supplied",
+   "matrix": [
+    [
+     0.99992537,
+     -0.012217,
+     -117.0
+    ],
+    [
+     0.012217,
+     0.99992537,
+     224.0
+    ]
+   ],
+   "chosen": true,
+   "note": "Kept: this is the supplied alignment."
+  },
+  {
+   "id": "image_features",
+   "proposer": "image_features",
+   "matrix": [
+    [
+     0.99990252,
+     -0.01396218,
+     -123.61161991
+    ],
+    [
+     0.01396218,
+     0.99990252,
+     223.06407951
+    ]
+   ],
+   "chosen": false,
+   "note": "Dropped: a larger error than the supplied alignment."
+  }
+ ],
+ "extra": [
+  {
+   "id": "nucleus_density",
+   "proposer": "nucleus_density",
+   "matrix": [
+    [
+     0.99992537,
+     -0.012217,
+     -114.0
+    ],
+    [
+     0.012217,
+     0.99992537,
+     217.5
+    ]
+   ],
+   "improves": false
+  }
+ ]
+}

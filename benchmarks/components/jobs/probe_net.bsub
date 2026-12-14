@@ -1,0 +1,23 @@
+#!/bin/bash
+#BSUB -J tt_models_probe_net
+#BSUB -o <work>/logs/probe_net.%J.out
+#BSUB -e <work>/logs/probe_net.%J.err
+#BSUB -q normal
+#BSUB -n 1
+#BSUB -M 4000
+#BSUB -R "rusage[mem=4000]"
+#BSUB -W 0:10
+hostname
+git --version
+gcc --version | head -1
+echo "--- proxy variables set (names only, as booleans)"
+for v in http_proxy https_proxy HTTP_PROXY HTTPS_PROXY; do [ -n "${!v:-}" ] && echo "$v set" || echo "$v unset"; done
+probe() { printf '%s %s\n' "$1" "$(curl -s -m 20 -o /dev/null -w '%{http_code}' "$1")"; }
+echo "--- with inherited proxy variables"
+probe https://pypi.org/simple/pip/
+probe https://github.com
+echo "--- proxy variables unset"
+unset http_proxy https_proxy HTTP_PROXY HTTPS_PROXY ALL_PROXY all_proxy
+for u in https://pypi.org/simple/pip/ https://download.pytorch.org/whl/cu126/ https://github.com https://raw.githubusercontent.com https://huggingface.co https://cdn-lfs.huggingface.co https://zenodo.org https://drive.google.com https://files.pythonhosted.org https://s3.amazonaws.com https://objects.githubusercontent.com https://github.com/cvg/LightGlue/releases/download/v0.1_arxiv/superpoint_lightglue.pth https://zenodo.org/records/10394587 ; do probe $u; done
+git ls-remote https://github.com/cvg/LightGlue.git HEAD
+nvidia-smi -L 2>&1 | head -2

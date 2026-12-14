@@ -1,0 +1,24 @@
+#!/bin/bash
+#BSUB -J ttval_v6_fetch
+#BSUB -o <work>/logs/ttval_v6_fetch.%J.out
+#BSUB -e <work>/logs/ttval_v6_fetch.%J.err
+#BSUB -q normal
+#BSUB -n 2
+#BSUB -M 6000
+#BSUB -R "rusage[mem=6000]"
+#BSUB -W 48:00
+unset http_proxy https_proxy HTTP_PROXY HTTPS_PROXY ALL_PROXY all_proxy
+umask 007
+export LC_ALL=C PYTHONNOUSERSITE=1
+R='<benchmark_archive>'
+W=<work>/validation/V6
+D='<benchmark_archive>/heldout'
+PY=<work>/venvs/torch/bin/python3.12
+mkdir -p "$D"
+cp "$W/v6_manifest.tsv" "$D/manifest.tsv"
+"$PY" -I "$R/code/fetch.py" --manifest "$D/manifest.tsv" --dest "$D"
+rc=$?
+cd "$D" && find sets -type f \( -name '*he_image.ome.tif' -o -name '*he_imagealignment.csv' -o -name '*_outs.zip' \) -print0 | sort -z | xargs -0 md5sum > md5_whole_files.txt
+
+echo "fetch exit $rc"
+exit $rc

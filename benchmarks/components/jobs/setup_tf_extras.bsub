@@ -1,0 +1,10 @@
+#!/bin/bash
+#BSUB -J tt_models_setup_tf_extras
+#BSUB -o <work>/logs/setup_tf_extras.%J.out
+#BSUB -e <work>/logs/setup_tf_extras.%J.err
+#BSUB -q normal
+#BSUB -n 2
+#BSUB -M 8000
+#BSUB -R "rusage[mem=8000]"
+#BSUB -W 0:30
+bash <work>/code/benchmarks/components/env/setup_tf_extras.sh

@@ -1,0 +1,154 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root,
+[data-theme='light'] {
+  --background: 220 14% 96%;
+  --surface: 0 0% 100%;
+  --sunken: 220 13% 93%;
+  --foreground: 220 22% 12%;
+  --muted: 220 10% 32%;
+  --subtle: 220 8% 38%;
+  --border: 220 12% 85%;
+  --border-strong: 220 8% 50%;
+  --accent: 212 50% 34%;
+  --accent-foreground: 0 0% 100%;
+  --accent-soft: 212 40% 94%;
+  --danger: 0 60% 36%;
+  --tier-cell: 180 80% 26%;
+  --tier-spot: 260 50% 42%;
+  --tier-region: 34 100% 31%;
+  --tier-pending: 0 65% 30%;
+  --seq-0: 53 100% 64%;
+  --seq-1: 50 49% 60%;
+  --seq-2: 48 12% 53%;
+  --seq-3: 222 5% 42%;
+  --seq-4: 220 37% 31%;
+  --seq-5: 215 100% 15%;
+  --map-ground: 220 13% 93%;
+  --map-edge: 220 8% 62%;
+  --map-hatch: 220 8% 46%;
+  --map-report: 220 8% 58%;
+  --map-unread: 220 22% 12%;
+  --pt-magenta: 322 88% 50%;
+  --pt-green: 140 80% 34%;
+  --pt-cyan: 190 95% 40%;
+  --pt-yellow: 48 98% 50%;
+  --pt-white: 0 0% 100%;
+  --pt-black: 215 30% 8%;
+  --stage: 220 12% 90%;
+  --radius-control: 4px;
+  --radius-panel: 6px;
+  --font-sans: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --shadow-float: 0 4px 16px hsl(220 30% 10% / 0.16);
+  --pad: 1rem;
+  --gap: 1rem;
+  --row-y: 0.7rem;
+  color-scheme: light;
+}
+
+[data-theme='dark'] {
+  --background: 220 12% 9%;
+  --surface: 220 11% 13%;
+  --sunken: 220 12% 7%;
+  --foreground: 220 12% 92%;
+  --muted: 220 8% 72%;
+  --subtle: 220 7% 64%;
+  --border: 220 9% 22%;
+  --border-strong: 220 8% 46%;
+  --accent: 212 75% 68%;
+  --accent-foreground: 220 30% 8%;
+  --accent-soft: 212 30% 18%;
+  --danger: 0 80% 70%;
+  --tier-cell: 175 45% 56%;
+  --tier-spot: 260 80% 78%;
+  --tier-region: 38 85% 58%;
+  --tier-pending: 0 78% 70%;
+  --seq-0: 53 100% 64%;
+  --seq-1: 50 49% 60%;
+  --seq-2: 48 12% 53%;
+  --seq-3: 222 5% 42%;
+  --seq-4: 220 37% 31%;
+  --seq-5: 215 100% 15%;
+  --map-ground: 220 13% 93%;
+  --map-edge: 220 8% 62%;
+  --map-hatch: 220 8% 46%;
+  --map-report: 220 8% 58%;
+  --map-unread: 220 22% 12%;
+  --stage: 220 12% 6%;
+  --shadow-float: 0 4px 16px hsl(0 0% 0% / 0.5);
+  color-scheme: dark;
+}
+
+[data-density='compact'] {
+  --pad: 0.7rem;
+  --gap: 0.7rem;
+  --row-y: 0.4rem;
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    @apply bg-background font-sans text-sm text-foreground antialiased;
+    margin: 0;
+    min-width: 320px;
+  }
+  h1,
+  h2,
+  h3 {
+    @apply font-semibold tracking-tight;
+  }
+  :focus-visible {
+    outline: 2px solid hsl(var(--accent));
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+  ::selection {
+    background: hsl(var(--accent) / 0.22);
+  }
+  button,
+  select,
+  input {
+    font: inherit;
+  }
+}
+
+@layer components {
+  .num {
+    font-variant-numeric: tabular-nums;
+  }
+  .card {
+    @apply rounded-lg border border-border bg-surface;
+  }
+  .btn {
+    @apply inline-flex min-h-9 items-center justify-center gap-1.5 whitespace-nowrap rounded-md border border-strong bg-surface px-3 py-1.5 text-sm font-medium text-foreground transition-colors hover:bg-sunken disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  .btn-primary {
+    @apply border-accent bg-accent text-accent-fg hover:bg-accent/90;
+  }
+  .btn-quiet {
+    @apply border-transparent bg-transparent hover:bg-sunken;
+  }
+  .btn-sm {
+    @apply min-h-8 px-2.5 py-1 text-xs;
+  }
+  .field-input {
+    @apply min-h-9 rounded-md border border-strong bg-surface px-2.5 py-1.5 text-sm text-foreground placeholder:text-subtle;
+  }
+  .kbd {
+    @apply inline-flex min-w-[1.4rem] items-center justify-center rounded border border-strong bg-sunken px-1.5 font-mono text-xs leading-5 text-foreground;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

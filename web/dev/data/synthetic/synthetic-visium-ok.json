@@ -1,0 +1,105 @@
+{
+ "key": "synthetic-visium-ok",
+ "kind": "visium",
+ "n": 605,
+ "centre_true": [
+  1973.686321207879,
+  1544.9852921030144
+ ],
+ "truth": [
+  [
+   1.01769612,
+   -0.02487196,
+   -260.0
+  ],
+  [
+   0.02487196,
+   1.01769612,
+   340.0
+  ]
+ ],
+ "image": {
+  "width": 2048,
+  "height": 1536,
+  "um_per_px": 2.0,
+  "tile_size": 256,
+  "levels": 4,
+  "displayable": true
+ },
+ "reference": {
+  "label": "Space Ranger image",
+  "dirs": {
+   "initial": "reference"
+  }
+ },
+ "picture": true,
+ "stored": [
+  [
+   1.01769612,
+   -0.02487196,
+   -258.9
+  ],
+  [
+   0.02487196,
+   1.01769612,
+   341.0
+  ]
+ ],
+ "candidates": [
+  {
+   "id": "supplied",
+   "proposer": "supplied",
+   "matrix": [
+    [
+     1.01769612,
+     -0.02487196,
+     -258.9
+    ],
+    [
+     0.02487196,
+     1.01769612,
+     341.0
+    ]
+   ],
+   "chosen": true,
+   "note": "Kept: this is the supplied alignment."
+  },
+  {
+   "id": "image_features",
+   "proposer": "image_features",
+   "matrix": [
+    [
+     1.0176031,
+     -0.02842423,
+     -251.780208
+    ],
+    [
+     0.02842423,
+     1.0176031,
+     329.21032086
+    ]
+   ],
+   "chosen": false,
+   "note": "Dropped: a larger error than the supplied alignment."
+  }
+ ],
+ "extra": [
+  {
+   "id": "nucleus_density",
+   "proposer": "nucleus_density",
+   "matrix": [
+    [
+     1.01769612,
+     -0.02487196,
+     -261.4
+    ],
+    [
+     0.02487196,
+     1.01769612,
+     341.2
+    ]
+   ],
+   "improves": false
+  }
+ ]
+}

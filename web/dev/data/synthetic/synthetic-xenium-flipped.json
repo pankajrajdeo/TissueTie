@@ -1,0 +1,116 @@
+{
+ "key": "synthetic-xenium-flipped",
+ "kind": "xenium",
+ "n": 4318,
+ "centre_true": [
+  2047.8541954575496,
+  1537.9346806844214
+ ],
+ "truth": [
+  [
+   1.00560778,
+   0.02808917,
+   300.0
+  ],
+  [
+   -0.02808917,
+   1.00560778,
+   90.0
+  ]
+ ],
+ "image": {
+  "width": 2048,
+  "height": 1536,
+  "um_per_px": 2.0,
+  "tile_size": 256,
+  "levels": 4,
+  "displayable": true
+ },
+ "reference": null,
+ "picture": false,
+ "stored": [
+  [
+   -1.00560778,
+   -0.02808917,
+   3795.70839092
+  ],
+  [
+   -0.02808917,
+   1.00560778,
+   90.0
+  ]
+ ],
+ "candidates": [
+  {
+   "id": "supplied",
+   "proposer": "supplied",
+   "matrix": [
+    [
+     -1.00560778,
+     -0.02808917,
+     3795.70839092
+    ],
+    [
+     -0.02808917,
+     1.00560778,
+     90.0
+    ]
+   ],
+   "chosen": true,
+   "note": "Kept: nothing else was tried yet."
+  }
+ ],
+ "extra": [
+  {
+   "id": "image_features",
+   "proposer": "image_features",
+   "matrix": [
+    [
+     1.00560778,
+     0.02808917,
+     710.0
+    ],
+    [
+     -0.02808917,
+     1.00560778,
+     -30.0
+    ]
+   ],
+   "improves": false
+  },
+  {
+   "id": "footprint",
+   "proposer": "footprint",
+   "matrix": [
+    [
+     1.00560778,
+     0.02808917,
+     70.0
+    ],
+    [
+     -0.02808917,
+     1.00560778,
+     185.0
+    ]
+   ],
+   "improves": false
+  },
+  {
+   "id": "nucleus_density",
+   "proposer": "nucleus_density",
+   "matrix": [
+    [
+     1.00560778,
+     0.02808917,
+     460.0
+    ],
+    [
+     -0.02808917,
+     1.00560778,
+     230.0
+    ]
+   ],
+   "improves": false
+  }
+ ]
+}

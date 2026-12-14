@@ -1,0 +1,18 @@
+#!/bin/bash
+#BSUB -J ttfetch_retry
+#BSUB -o <work>/logs/ttfetch_retry.%J.out
+#BSUB -e <work>/logs/ttfetch_retry.%J.err
+#BSUB -q normal
+#BSUB -n 2
+#BSUB -M 12000
+#BSUB -R "rusage[mem=12000]"
+#BSUB -W 6:00
+unset http_proxy https_proxy HTTP_PROXY HTTPS_PROXY ALL_PROXY all_proxy
+umask 007
+export LC_ALL=C PYTHONNOUSERSITE=1
+R='<benchmark_archive>'
+PY=<work>/venvs/torch/bin/python3.12
+PYD=<work>/LungChat/venvs/pt1_data/bin/python
+"$PY" -I "$R/code/fetch.py" --manifest "$R/code/manifest.tsv" --dest "$R" --ids 3,9
+"$PYD" -I "$R/code/integrity.py" --dest "$R"
+"$PYD" -I "$R/code/fetch.py" --manifest "$R/code/manifest.tsv" --dest "$R" --report

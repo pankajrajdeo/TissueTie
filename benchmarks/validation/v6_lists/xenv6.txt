@@ -1,0 +1,12 @@
+liver_normal
+kidney_normal
+kidney_prcc
+pancreas_cancer_mm
+lung_cancer_mm
+colon_normal
+colon_cancer
+lung_nsclc_io
+ovary_io
+lung_5k
+mouse_brain_5k
+mouse_femur_edta

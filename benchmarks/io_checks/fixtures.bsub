@@ -1,0 +1,10 @@
+#!/bin/bash
+#BSUB -J tt_io_fixtures
+#BSUB -q normal
+#BSUB -n 1
+#BSUB -W 0:10
+#BSUB -M 4000
+#BSUB -R "rusage[mem=4000]"
+#BSUB -o <work>/io_checks/fixtures.%J.out
+#BSUB -e <work>/io_checks/fixtures.%J.err
+<work>/venvs/ha/bin/python <work>/io_checks/fixtures.py

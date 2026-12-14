@@ -1,0 +1,16 @@
+#!/bin/bash
+#BSUB -J tt_io_hdlist
+#BSUB -q normal
+#BSUB -n 1
+#BSUB -W 0:20
+#BSUB -R "rusage[mem=2000]"
+#BSUB -o <work>/io_checks/hdlist.%J.out
+#BSUB -e <work>/io_checks/hdlist.%J.err
+S="<benchmark_archive>/sets"
+for d in hd_Human_Colon_Cancer hd_Mouse_Kidney hd_Human_Colon_Normal_P3; do
+  echo "== $d"
+  ls -la "$S/$d"
+  for t in "$S/$d"/*spatial.tar.gz; do tar tzvf "$t" | head -60; done
+done
+echo "== json head"
+head -c 1500 "$S/hd_Human_Colon_Cancer/Visium_HD_Human_Colon_Cancer_alignment_file.json"

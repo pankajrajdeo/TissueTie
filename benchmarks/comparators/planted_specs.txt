@@ -1,0 +1,7 @@
+accredit default 3:00 3
+cv_sift default 0:30 3
+histology_align commonfit 3:00 3
+palom recommended 1:00 3
+pharaoh default 2:00 3
+valis default 2:00 2
+wsireg default 2:00 3
