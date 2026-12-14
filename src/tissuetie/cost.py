@@ -1,14 +1,20 @@
 import contextlib
-import resource
 import sys
 import threading
 import time
+
+try:
+    import resource
+except ImportError:
+    resource = None
 
 _LOCK = threading.Lock()
 _STAGES: dict = {}
 
 
-def _rss_mb() -> float:
+def _rss_mb() -> float | None:
+    if resource is None:
+        return None
     peak = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
     return round(peak / (1 << 20) if sys.platform == "darwin" else peak / 1024, 1)
 

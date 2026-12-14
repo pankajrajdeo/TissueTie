@@ -286,6 +286,7 @@ def build_pyramid(source: Path, dest: Path, *, um_per_px_declared: float | None 
                              resolution=(1e4 / lm, 1e4 / lm), **common)
                     arr.flush()
             del levels, level0
+            arr = nxt = None
             part.replace(dest)
         info = PyramidInfo(path=str(dest), width=width, height=height, levels=len(shapes),
                            level_shapes=[list(s) for s in shapes], um_per_px=mpp,

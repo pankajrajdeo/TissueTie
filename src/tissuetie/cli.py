@@ -1,6 +1,7 @@
 import argparse
 import re
 import shlex
+import subprocess
 import sys
 from dataclasses import replace
 from pathlib import Path
@@ -51,7 +52,8 @@ def demo_command(args) -> int:
     from .demo import CELLS, SLIDE, SPOTS, write_demo
 
     made = write_demo(args.folder)
-    q = lambda *parts: shlex.quote(str(Path(args.folder, *parts)))
+    quote = (lambda text: subprocess.list2cmdline([text])) if sys.platform == "win32" else shlex.quote
+    q = lambda *parts: quote(str(Path(args.folder, *parts)))
     print(f"Wrote a synthetic sample ({made['megabytes']:.1f} MB) in {args.folder}: {SLIDE}, a synthetic H&E slide with its pixel size; "
           f"{CELLS}/, {made['n_cells']} cells with their nucleus positions; {SPOTS}/, {made['n_spots']} spots in a Space Ranger folder.")
     print("It is made-up tissue, so use it to learn the commands, not to judge the tool. Next, run these:")
