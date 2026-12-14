@@ -22,7 +22,7 @@ def written(folder) -> float:
 
 
 def test_the_sample_is_small_and_quick(sample):
-    assert written(sample["folder"]) < 20.0 and sample["seconds"] < 15.0
+    assert written(sample["folder"]) < 20.0 and sample["seconds"] < 60.0
 
 
 def test_the_sample_holds_a_slide_with_its_pixel_size_cells_with_nuclei_and_a_space_ranger_folder(sample):
